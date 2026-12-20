@@ -2,7 +2,7 @@
   "name": "avc-platform",
   "private": true,
   "version": "1.0.0",
-  "description": "AVC Dispatch \u2014 multi-carrier delivery aggregation and reseller platform",
+  "description": "AVC Dispatch — multi-carrier delivery aggregation and reseller platform",
   "workspaces": [
     "packages/*",
     "apps/*",
@@ -41,5 +41,8 @@
     "body-parser": "^1.20.6",
     "express": "^4.22.2",
     "file-type": "^21.3.4"
+  },
+  "dependencies": {
+    "@types/express": "^5.0.6"
   }
 }
