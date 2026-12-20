@@ -1,0 +1,412 @@
+/* ═══ LEOEX admin — "Ops" theme v2 ══════════════════════════════════════
+   A different product, not a recolour. Dark sidebar with pill navigation
+   and the brand at its head, a white floating top bar, soft rounded cards
+   that sit on a cool grey canvas with a wide shadow instead of a border,
+   pill buttons, filled inputs, tall borderless table rows, and a new face
+   (Manrope) so nothing reads as the old panel.
+
+   Scoped to the admin surface only (`html[data-surface="admin"]`, set by
+   the Shell). Loaded after pro.css; the html[] prefix outranks it.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:root[data-surface="admin"]{
+  --paper:#F1F3F8; --surface:#FFFFFF; --surface-2:#F4F6FA; --surface-3:#E8EBF2;
+  --glass:rgba(255,255,255,.9);
+  --ink:#12141A; --ink-2:#3C4251; --ink-3:#6E7585; --ink-4:#A3A9B7;
+  --rule:#E6E9F0; --rule-hard:#D3D8E2;
+
+  --red:#E11D2B; --red-2:#B8121E; --red-soft:#FDE8EA;
+  --gold:#F2B32B; --gold-2:#FFD166; --gold-ink:#8A5A00; --gold-soft:#FFF4D6;
+  --k:#0F1116; --k-2:#171A21; --k-3:#20242E; --k-rule:rgba(255,255,255,.08);
+
+  --pine:var(--red); --pine-ink:var(--red-2); --pine-soft:var(--red-soft); --pine-hover:var(--red-2);
+  --pine-glow:rgba(225,29,43,.18); --pine-grad:var(--red); --hero-grad:var(--k);
+
+  --side-bg:var(--k); --side-bg2:var(--k); --side-ink:rgba(255,255,255,.66); --side-ink-2:rgba(255,255,255,.38);
+  --side-rule:var(--k-rule); --side-hover:rgba(255,255,255,.06); --side-active:rgba(242,179,43,.16); --side-accent:var(--gold);
+
+  --amber:#9A5B00; --amber-soft:#FFF1D6;
+  --rust:#B8121E;  --rust-soft:#FDE8EA;
+  --blue:#2457D6;  --blue-soft:#E5ECFF;
+  --violet:#6A3FD8; --violet-soft:#EEE8FF;
+  --teal:#0B8A93;  --teal-soft:#DBF5F7;
+  --rose:#C2286A;  --rose-soft:#FDE4EF;
+  --green:#178A48; --green-soft:#DDF6E6;
+
+  --shadow-sm:0 1px 2px rgba(18,20,26,.04);
+  --shadow:0 2px 4px rgba(18,20,26,.03),0 12px 32px -12px rgba(18,20,26,.12);
+  --shadow-lg:0 24px 60px -20px rgba(18,20,26,.35);
+  --sans:"Manrope","Inter","Helvetica Neue",Arial,sans-serif;
+  --r:14px; --r-sm:10px; --r-lg:20px; --pill:999px; --side-w:256px; --rail-w:72px; --bar-h:64px;
+}
+@media (prefers-color-scheme:dark){ :root[data-surface="admin"]:not([data-theme="light"]){
+  --paper:#0C0D11; --surface:#15171D; --surface-2:#1C1F27; --surface-3:#262A34; --glass:rgba(21,23,29,.9);
+  --ink:#F2F3F7; --ink-2:#C8CCD6; --ink-3:#8F95A5; --ink-4:#5E6474;
+  --rule:#252932; --rule-hard:#333846;
+  --red:#FF4D5A; --red-2:#FF7A84; --red-soft:#3A181C; --gold:#F5BC3D; --gold-2:#FFD166; --gold-ink:#F5BC3D; --gold-soft:#3A2F14;
+  --k:#08090C; --k-2:#101218; --k-3:#181B22;
+  --pine:var(--red); --pine-ink:var(--red-2); --pine-soft:var(--red-soft); --pine-hover:var(--red-2); --pine-glow:rgba(255,77,90,.22);
+  --amber:#F4C466; --amber-soft:#3A2F14; --rust:#FF7A84; --rust-soft:#3A181C;
+  --blue:#8FB0FF; --blue-soft:#1A2440; --violet:#BDA7FF; --violet-soft:#281F45;
+  --teal:#7EDCE3; --teal-soft:#0F2F32; --rose:#F5A0C4; --rose-soft:#3A1A2A; --green:#7DDB9E; --green-soft:#133223;
+  --shadow:0 2px 4px rgba(0,0,0,.4),0 12px 32px -12px rgba(0,0,0,.7); --shadow-lg:0 24px 60px -20px rgba(0,0,0,.9);
+} }
+:root[data-surface="admin"][data-theme="dark"]{
+  --paper:#0C0D11; --surface:#15171D; --surface-2:#1C1F27; --surface-3:#262A34; --glass:rgba(21,23,29,.9);
+  --ink:#F2F3F7; --ink-2:#C8CCD6; --ink-3:#8F95A5; --ink-4:#5E6474;
+  --rule:#252932; --rule-hard:#333846;
+  --red:#FF4D5A; --red-2:#FF7A84; --red-soft:#3A181C; --gold:#F5BC3D; --gold-2:#FFD166; --gold-ink:#F5BC3D; --gold-soft:#3A2F14;
+  --k:#08090C; --k-2:#101218; --k-3:#181B22;
+  --pine:var(--red); --pine-ink:var(--red-2); --pine-soft:var(--red-soft); --pine-hover:var(--red-2); --pine-glow:rgba(255,77,90,.22);
+  --amber:#F4C466; --amber-soft:#3A2F14; --rust:#FF7A84; --rust-soft:#3A181C;
+  --blue:#8FB0FF; --blue-soft:#1A2440; --violet:#BDA7FF; --violet-soft:#281F45;
+  --teal:#7EDCE3; --teal-soft:#0F2F32; --rose:#F5A0C4; --rose-soft:#3A1A2A; --green:#7DDB9E; --green-soft:#133223;
+  --shadow:0 2px 4px rgba(0,0,0,.4),0 12px 32px -12px rgba(0,0,0,.7); --shadow-lg:0 24px 60px -20px rgba(0,0,0,.9);
+}
+
+html[data-surface="admin"] body{ background:var(--paper); font-family:var(--sans); font-size:14px; letter-spacing:-.005em; }
+html[data-surface="admin"] a{ color:var(--blue); }
+html[data-surface="admin"] :focus-visible{ outline:3px solid rgba(242,179,43,.55); outline-offset:2px; border-radius:6px; }
+html[data-surface="admin"] ::selection{ background:var(--gold-soft); }
+html[data-surface="admin"] .hint{ color:var(--ink-3); }
+
+/* ── layout: dark sidebar with the brand, white top bar over the page ─── */
+.shell.admin{ grid-template-columns:var(--side-w) minmax(0,1fr); background:var(--paper); }
+.shell.admin.rail{ grid-template-columns:var(--rail-w) minmax(0,1fr); }
+.shell.admin .side{ background:var(--k); border-right:0; color:var(--side-ink); }
+.shell.admin .sbrand{
+  display:flex; align-items:center; gap:12px; padding:18px 18px 16px; min-height:var(--bar-h);
+  text-decoration:none; color:#fff; border-bottom:1px solid var(--k-rule);
+}
+.shell.admin .sbrand img{ width:38px; height:38px; border-radius:12px; background:var(--gold); padding:4px; object-fit:contain; flex:none; }
+.shell.admin .sbrand .w{ min-width:0; white-space:nowrap; overflow:hidden; }
+.shell.admin .sbrand b{ display:block; font-size:18px; font-weight:800; letter-spacing:.04em; line-height:1; }
+.shell.admin .sbrand b em{ font-style:normal; color:var(--gold); }
+.shell.admin .sbrand span{ display:block; font-size:11px; font-weight:600; color:var(--side-ink-2); margin-top:4px; letter-spacing:.1em; text-transform:uppercase; }
+.shell.admin.rail .sbrand{ justify-content:center; padding:18px 0 16px; }
+.shell.admin.rail .sbrand .w{ display:none; }
+
+.shell.admin .nav{ padding:14px 12px 16px; }
+.shell.admin .nav-grp{ margin-bottom:10px; }
+.shell.admin .nav-grp .nav-h{
+  width:100%; display:flex; align-items:center; gap:9px; padding:9px 12px; border:0; background:none; cursor:pointer;
+  border-radius:12px; text-align:left; font-size:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--side-ink-2); white-space:nowrap; transition:background .12s,color .12s;
+}
+.shell.admin .nav-grp .nav-h:hover{ background:var(--side-hover); color:#fff; }
+.shell.admin .nav-grp .nav-h .ic{ width:16px; height:16px; flex:none; }
+.shell.admin .nav-grp .nav-h .chev{ margin-left:auto; width:12px; height:12px; transition:transform .15s var(--ease); }
+.shell.admin .nav-grp.open .nav-h{ color:#fff; }
+.shell.admin .nav-grp.open .nav-h .chev{ transform:rotate(90deg); }
+.shell.admin .nav-grp.active .nav-h .ic{ color:var(--gold); }
+.shell.admin .nav-grp .nav-items{ display:none; }
+.shell.admin .nav-grp.open .nav-items{ display:flex; padding:2px 0 4px 8px; }
+.shell.admin.rail .nav-grp .nav-h{ justify-content:center; padding:12px 0; }
+.shell.admin.rail .nav-grp .nav-h span,.shell.admin.rail .nav-grp .nav-h .chev{ display:none; }
+.shell.admin.rail .nav-grp.active .nav-h{ background:var(--gold); }
+.shell.admin.rail .nav-grp.active .nav-h .ic{ color:var(--k); }
+.shell.admin .nav-items{ gap:2px; }
+.shell.admin .nav-items a{
+  padding:9px 12px 9px 14px; border-radius:var(--pill); font-size:13.5px; font-weight:600; color:var(--side-ink);
+  border:0; position:relative; transition:background .12s,color .12s;
+}
+.shell.admin .nav-items a::before{
+  content:""; position:static; width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.18);
+  transform:none; box-shadow:none; flex:none; margin-right:4px; transition:background .12s;
+}
+.shell.admin .nav-items a:hover{ background:var(--side-hover); color:#fff; }
+.shell.admin .nav-items a:hover::before{ background:rgba(255,255,255,.5); }
+.shell.admin .nav-items a.on{ background:var(--gold); color:var(--k); font-weight:800; box-shadow:0 6px 18px -6px rgba(242,179,43,.7); }
+.shell.admin .nav-items a.on::before{ background:var(--k); }
+.shell.admin .nav-items a .cnt{ background:var(--red); color:#fff; font-family:var(--sans); font-weight:800; }
+.shell.admin .nav-items a.on .cnt{ background:var(--k); color:var(--gold); }
+.shell.admin.rail .nav-grp>button{ justify-content:center; padding:12px 0; border-radius:12px; color:var(--side-ink); }
+.shell.admin.rail .nav-grp>button .ic{ color:var(--side-ink); width:19px; height:19px; }
+.shell.admin.rail .nav-grp.active>button{ background:var(--gold); }
+.shell.admin.rail .nav-grp.active>button .ic{ color:var(--k); }
+.shell.admin .side-foot{ padding:12px; border-top:1px solid var(--k-rule); justify-content:space-between; gap:10px; }
+.shell.admin .side-foot .who{ min-width:0; flex:1; }
+.shell.admin .side-foot .who b{ display:block; color:#fff; font-size:12.5px; font-weight:700; text-transform:capitalize; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.shell.admin .side-foot .who span{ display:block; color:var(--side-ink-2); font-size:11px; }
+.shell.admin .side-foot .av{ width:34px; height:34px; border-radius:12px; background:var(--k-3); color:var(--gold); font-weight:800; font-size:12px; display:grid; place-items:center; flex:none; }
+.shell.admin .side-foot .rail-btn,.shell.admin .side-foot .out{
+  width:32px; height:32px; margin:0; border:1px solid var(--k-rule); border-radius:10px; background:none; color:var(--side-ink-2);
+  display:grid; place-items:center; cursor:pointer; flex:none;
+}
+.shell.admin .side-foot .rail-btn:hover,.shell.admin .side-foot .out:hover{ color:#fff; border-color:rgba(255,255,255,.3); background:var(--side-hover); }
+.shell.admin.rail .side-foot{ flex-direction:column; }
+.shell.admin.rail .side-foot .who{ display:none; }
+
+.opsbar{
+  position:sticky; top:0; z-index:50; height:var(--bar-h);
+  display:flex; align-items:center; gap:14px; padding:0 32px;
+  background:var(--glass); backdrop-filter:blur(14px) saturate(160%); -webkit-backdrop-filter:blur(14px) saturate(160%);
+  border-bottom:1px solid var(--rule);
+}
+.opsbar .osearch{ flex:1; display:flex; min-width:0; }
+.shell.admin .palette-trigger{
+  width:100%; max-width:480px; background:var(--surface-2); border:1px solid transparent; border-radius:var(--pill);
+  color:var(--ink-3); padding:10px 16px; box-shadow:none; font-weight:500;
+}
+.shell.admin .palette-trigger:hover{ background:var(--surface-3); color:var(--ink); border-color:transparent; }
+.shell.admin .palette-trigger kbd{ background:var(--surface); border:1px solid var(--rule); color:var(--ink-4); border-radius:6px; }
+.opsbar .oright{ display:flex; align-items:center; gap:6px; flex:none; }
+.opsbar .iconbtn{ width:40px; height:40px; border-radius:var(--pill); color:var(--ink-2); background:var(--surface-2); border:0; }
+.opsbar .iconbtn:hover{ background:var(--surface-3); color:var(--ink); }
+.opsbar .iconbtn .pip{ border-color:var(--surface); background:var(--red); }
+.opsbar .oday{
+  display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:var(--pill); background:var(--surface-2);
+  font-size:12.5px; font-weight:700; color:var(--ink-2); white-space:nowrap;
+}
+.opsbar .oday i{ width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 0 3px var(--green-soft); }
+.opsbar .menu-btn{ display:none; }
+.opsbar .obrand{ display:none; text-decoration:none; color:var(--ink); font-size:17px; font-weight:800; letter-spacing:.04em; }
+.opsbar .obrand em{ font-style:normal; color:var(--gold); }
+
+.shell.admin .main{ background:var(--paper); }
+.shell.admin .topbar{ padding:30px 32px 14px; align-items:center; }
+.shell.admin .topbar h1{ font-size:27px; font-weight:800; letter-spacing:-.025em; }
+.shell.admin .topbar .desc{ font-size:13.5px; color:var(--ink-3); max-width:76ch; margin-top:5px; }
+.shell.admin .topbar .crumb{ font-weight:600; }
+.shell.admin .content{ padding:4px 32px 80px; max-width:1560px; animation:none; }
+
+/* ── surfaces: rounded, borderless, resting on a soft shadow ──────────── */
+html[data-surface="admin"] .card,
+html[data-surface="admin"] .tablewrap,
+html[data-surface="admin"] .stat{ border:0; border-radius:var(--r-lg); background:var(--surface); box-shadow:var(--shadow); }
+html[data-surface="admin"] .card{ padding:22px 24px; }
+html[data-surface="admin"] .card h3{ font-size:15px; font-weight:800; letter-spacing:-.01em; margin-bottom:14px; }
+html[data-surface="admin"] .card.lift:hover{ transform:translateY(-2px); box-shadow:var(--shadow-lg); border:0; }
+html[data-surface="admin"] .grid{ gap:16px; }
+
+html[data-surface="admin"] .stat{ padding:20px 20px 18px; gap:0; }
+html[data-surface="admin"] .stat:hover{ transform:none; box-shadow:var(--shadow); }
+html[data-surface="admin"] .stat .top{ margin-bottom:12px; }
+html[data-surface="admin"] .stat .k{ font-size:12.5px; font-weight:600; color:var(--ink-3); }
+html[data-surface="admin"] .stat .v{ font-size:30px; font-weight:800; letter-spacing:-.03em; }
+html[data-surface="admin"] .stat .s{ font-size:12px; padding-top:8px; }
+html[data-surface="admin"] .stat.alert{ background:linear-gradient(180deg,var(--red-soft) 0%,var(--surface) 55%); }
+html[data-surface="admin"] .stat.good{ background:linear-gradient(180deg,var(--green-soft) 0%,var(--surface) 55%); }
+html[data-surface="admin"] .stat.alert .v{ color:var(--red); }
+html[data-surface="admin"] .stat.good .v{ color:var(--green); }
+html[data-surface="admin"] .stat .delta{ border-radius:var(--pill); }
+html[data-surface="admin"] .tile{ width:40px; height:40px; border-radius:13px; border:0; }
+html[data-surface="admin"] .tile.lg{ width:48px; height:48px; border-radius:15px; }
+html[data-surface="admin"] .h-pine .tile,html[data-surface="admin"] .stat.h-pine .tile{ background:var(--blue-soft); color:var(--blue); }
+html[data-surface="admin"] .h-rust .tile,html[data-surface="admin"] .stat.alert .tile{ background:var(--red-soft); color:var(--red); }
+html[data-surface="admin"] .stat.good .tile{ background:var(--green-soft); color:var(--green); }
+html[data-surface="admin"] .h-amber .tile{ background:var(--gold-soft); color:var(--gold-ink); }
+html[data-surface="admin"] .h-violet .tile{ background:var(--violet-soft); color:var(--violet); }
+html[data-surface="admin"] .h-blue .tile{ background:var(--blue-soft); color:var(--blue); }
+html[data-surface="admin"] .h-rose .tile{ background:var(--rose-soft); color:var(--rose); }
+html[data-surface="admin"] .h-teal .tile{ background:var(--teal-soft); color:var(--teal); }
+html[data-surface="admin"] .sec-h{ font-size:11.5px; font-weight:800; letter-spacing:.12em; color:var(--ink-3); margin:26px 0 12px; }
+html[data-surface="admin"] .sec-h::before{ width:18px; height:4px; border-radius:2px; background:var(--gold); }
+
+/* Dashboard hero: black card, gold headline, glass KPI tiles. */
+html[data-surface="admin"] .hero-panel{
+  background:linear-gradient(120deg,var(--k) 0%,var(--k-3) 100%); color:#fff; border-radius:var(--r-lg);
+  padding:24px 26px; box-shadow:var(--shadow-lg);
+}
+html[data-surface="admin"] .hero-panel::before{ background:radial-gradient(circle,rgba(242,179,43,.35),transparent 65%); }
+html[data-surface="admin"] .hero-panel::after{ background:radial-gradient(circle,rgba(225,29,43,.28),transparent 65%); }
+html[data-surface="admin"] .hero-panel .eyebrow{ font-family:var(--sans); color:var(--gold); opacity:1; font-weight:800; letter-spacing:.14em; }
+html[data-surface="admin"] .hero-panel h2{ font-size:22px; font-weight:800; letter-spacing:-.02em; }
+html[data-surface="admin"] .hero-kpi{ background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:14px 16px; }
+html[data-surface="admin"] .hero-kpi .k{ opacity:.7; }
+html[data-surface="admin"] .hero-kpi .v{ font-size:28px; font-weight:800; }
+
+/* ── buttons: pills ───────────────────────────────────────────────────── */
+html[data-surface="admin"] .btn{
+  border-radius:var(--pill); padding:10px 18px; font-size:13.5px; font-weight:700; box-shadow:none;
+  border:1px solid var(--rule-hard); background:var(--surface); color:var(--ink);
+}
+html[data-surface="admin"] .btn:hover{ background:var(--surface-2); border-color:var(--ink-4); }
+html[data-surface="admin"] .btn.primary{ background:var(--red); border-color:var(--red); color:#fff; box-shadow:0 8px 20px -8px rgba(225,29,43,.7); }
+html[data-surface="admin"] .btn.primary:hover{ background:var(--red-2); border-color:var(--red-2); filter:none; box-shadow:0 10px 24px -8px rgba(225,29,43,.8); }
+html[data-surface="admin"] .btn.danger{ background:var(--red-soft); border-color:transparent; color:var(--red); }
+html[data-surface="admin"] .btn.danger:hover{ background:var(--red); color:#fff; }
+html[data-surface="admin"] .btn.ghost{ border-color:transparent; background:transparent; }
+html[data-surface="admin"] .btn.ghost:hover{ background:var(--surface-3); }
+html[data-surface="admin"] .btn.sm{ padding:6px 12px; font-size:12.5px; }
+
+/* ── inputs: filled, rounded ──────────────────────────────────────────── */
+html[data-surface="admin"] input,
+html[data-surface="admin"] select,
+html[data-surface="admin"] textarea{
+  border-radius:12px; padding:10px 14px; font-size:14px; background:var(--surface-2); border:1.5px solid transparent;
+}
+html[data-surface="admin"] input:hover,
+html[data-surface="admin"] select:hover,
+html[data-surface="admin"] textarea:hover{ border-color:var(--rule-hard); }
+html[data-surface="admin"] input:focus,
+html[data-surface="admin"] select:focus,
+html[data-surface="admin"] textarea:focus{ background:var(--surface); border-color:var(--gold); box-shadow:0 0 0 4px rgba(242,179,43,.22); }
+html[data-surface="admin"] input[type=checkbox]{ accent-color:var(--red); border-radius:6px; }
+html[data-surface="admin"] label.f>span{ font-size:12.5px; font-weight:700; }
+html[data-surface="admin"] .filters{ gap:10px; }
+html[data-surface="admin"] .filters input,html[data-surface="admin"] .filters select{ background:var(--surface); box-shadow:var(--shadow-sm); border-color:var(--rule); }
+
+/* ── tables: tall rows, no box, no header band ────────────────────────── */
+html[data-surface="admin"] .tablewrap{ padding:6px 8px 8px; }
+html[data-surface="admin"] table{ font-size:13.5px; }
+html[data-surface="admin"] th{
+  font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-4);
+  background:var(--surface); padding:14px 14px 10px; border-bottom:1px solid var(--rule);
+}
+html[data-surface="admin"] td{ padding:14px; border-bottom:1px solid var(--rule); }
+html[data-surface="admin"] tbody tr{ transition:background .12s; }
+html[data-surface="admin"] tbody tr:hover{ background:var(--surface-2); }
+html[data-surface="admin"] tbody tr:hover td:first-child{ border-radius:12px 0 0 12px; }
+html[data-surface="admin"] tbody tr:hover td:last-child{ border-radius:0 12px 12px 0; }
+html[data-surface="admin"] td a{ color:var(--ink); font-weight:700; }
+html[data-surface="admin"] td a:hover{ color:var(--red); text-decoration:none; }
+html[data-surface="admin"] td .mono,html[data-surface="admin"] td a.mono{ font-family:var(--sans); font-weight:800; letter-spacing:0; font-variant-numeric:tabular-nums; }
+html[data-surface="admin"] th.sorted .arrow{ color:var(--red); }
+html[data-surface="admin"] .row-actions{ opacity:1; }
+html[data-surface="admin"] .empty{ padding:56px 20px; }
+html[data-surface="admin"] .empty .ico{ border-radius:16px; }
+html[data-surface="admin"] .pager{ font-weight:600; }
+html[data-surface="admin"] .avatar{ border-radius:10px; }
+
+/* ── badges: pills with a dot ─────────────────────────────────────────── */
+html[data-surface="admin"] .badge{ border-radius:var(--pill); padding:4px 10px; font-size:11.5px; font-weight:700; }
+html[data-surface="admin"] .badge.go{ background:var(--green-soft); color:var(--green); } html[data-surface="admin"] .badge.go::before{ background:var(--green); }
+html[data-surface="admin"] .badge.warn{ background:var(--gold-soft); color:var(--gold-ink); } html[data-surface="admin"] .badge.warn::before{ background:var(--gold); }
+html[data-surface="admin"] .badge.bad{ background:var(--red-soft); color:var(--red); } html[data-surface="admin"] .badge.bad::before{ background:var(--red); }
+html[data-surface="admin"] .badge.info{ background:var(--blue-soft); color:var(--blue); } html[data-surface="admin"] .badge.info::before{ background:var(--blue); }
+html[data-surface="admin"] .chip{ border-radius:var(--pill); }
+
+/* ── notes, tabs, help, dialogs ───────────────────────────────────────── */
+html[data-surface="admin"] .note{ border:0; border-left:0; border-radius:14px; padding:14px 18px; background:var(--blue-soft); color:var(--ink); }
+html[data-surface="admin"] .note.warn{ background:var(--gold-soft); }
+html[data-surface="admin"] .note.bad{ background:var(--red-soft); }
+html[data-surface="admin"] .tabs{ gap:4px; border:0; background:var(--surface-3); padding:4px; border-radius:var(--pill); width:max-content; max-width:100%; margin-bottom:20px; }
+html[data-surface="admin"] .tabs button{ border:0; border-radius:var(--pill); padding:8px 16px; margin:0; font-size:13px; font-weight:700; color:var(--ink-3); }
+html[data-surface="admin"] .tabs button:hover{ background:transparent; color:var(--ink); }
+html[data-surface="admin"] .tabs button.on{ background:var(--surface); color:var(--ink); box-shadow:var(--shadow-sm); border-bottom:0; }
+html[data-surface="admin"] .pguide{ border:0; border-left:0; border-radius:16px; background:var(--gold-soft); box-shadow:none; margin-bottom:16px; }
+html[data-surface="admin"] .pguide>summary{ padding:12px 18px; font-size:13.5px; font-weight:700; }
+html[data-surface="admin"] .pguide>summary .q{ background:var(--gold); color:var(--k); border-radius:8px; }
+html[data-surface="admin"] .pguide .pg-body{ font-size:13.5px; padding-top:0; }
+html[data-surface="admin"] .modal{ border:0; border-radius:24px; padding:28px 30px; box-shadow:var(--shadow-lg); }
+html[data-surface="admin"] .modal h3{ font-size:20px; font-weight:800; }
+html[data-surface="admin"] .modal .foot{ border-top:0; padding-top:8px; }
+html[data-surface="admin"] .modal-bg{ background:rgba(15,17,22,.55); }
+html[data-surface="admin"] .toast{ border-radius:16px; border-left:0; background:var(--k); color:#fff; }
+html[data-surface="admin"] .toast b{ color:var(--gold); }
+html[data-surface="admin"] .palette-box{ border:0; border-radius:22px; }
+html[data-surface="admin"] .palette-item{ border-radius:12px; }
+html[data-surface="admin"] .palette-item.sel{ background:var(--gold-soft); }
+html[data-surface="admin"] .palette-item.sel .ic{ color:var(--gold-ink); }
+html[data-surface="admin"] .spin{ border-top-color:var(--red); }
+html[data-surface="admin"] .step.done::before,html[data-surface="admin"] .step.done .pt{ background:var(--green); border-color:var(--green); }
+html[data-surface="admin"] .kv dt{ font-weight:700; }
+html[data-surface="admin"] .opt{ border-radius:16px; border:1.5px solid var(--rule); }
+html[data-surface="admin"] .opt.sel{ border-color:var(--gold); box-shadow:0 0 0 4px rgba(242,179,43,.2); background:var(--gold-soft); }
+html[data-surface="admin"] .bars>div>div{ border-radius:6px 6px 0 0; background-image:linear-gradient(180deg,var(--gold) 0%,var(--red) 100%)!important; }
+html[data-surface="admin"] .mapbox{ border-radius:16px; overflow:hidden; }
+
+/* ── phone ────────────────────────────────────────────────────────────── */
+@media (max-width:900px){
+  .shell.admin,.shell.admin.rail{ grid-template-columns:1fr; }
+  .opsbar{ padding:0 14px; gap:8px; height:58px; }
+  .opsbar .menu-btn{ display:inline-grid; }
+  .opsbar .obrand{ display:block; }
+  .opsbar .oday{ display:none; }
+  .shell.admin .palette-trigger{ padding:9px 12px; }
+  .shell.admin .palette-trigger span,.shell.admin .palette-trigger kbd{ display:none; }
+  .shell.admin .side{ box-shadow:var(--shadow-lg); }
+  .shell.admin .topbar{ padding:18px 16px 8px; }
+  .shell.admin .topbar h1{ font-size:23px; }
+  .shell.admin .content{ padding-left:14px; padding-right:14px; }
+  html[data-surface="admin"] .card{ padding:18px; }
+  html[data-surface="admin"] .stat{ padding:16px; }
+  html[data-surface="admin"] .stat .v{ font-size:26px; }
+  html[data-surface="admin"] .tablewrap{ padding:0; background:transparent; box-shadow:none; }
+  html[data-surface="admin"] .tablewrap tbody tr{ border:0; border-radius:16px; box-shadow:var(--shadow); padding:12px 16px; }
+  html[data-surface="admin"] .tablewrap tbody td{ border:0; padding:5px 0; }
+  html[data-surface="admin"] .app-tabs{ border:0; border-radius:24px; background:var(--k); box-shadow:var(--shadow-lg); }
+  html[data-surface="admin"] .app-tabs a,html[data-surface="admin"] .app-tabs button{ color:rgba(255,255,255,.6); border-radius:18px; }
+  html[data-surface="admin"] .app-tabs a.on,html[data-surface="admin"] .app-tabs button.on{ color:var(--k); background:var(--gold); }
+  html[data-surface="admin"] .tabs{ width:100%; overflow-x:auto; }
+}
+
+/* ── forms: labels that lead, switches for yes/no, two-up in dialogs ──── */
+html[data-surface="admin"] label.f,html[data-surface="admin"] .field{ margin-bottom:16px; }
+html[data-surface="admin"] label.f>span,html[data-surface="admin"] .field>span{
+  font-size:11.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); margin-bottom:7px;
+}
+html[data-surface="admin"] label.f .hint{ margin-top:6px; }
+html[data-surface="admin"] textarea{ min-height:96px; line-height:1.5; resize:vertical; }
+html[data-surface="admin"] select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2312141A' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+/* A checkbox is a switch: the question sits beside it, on one line. */
+html[data-surface="admin"] input[type=checkbox]{
+  appearance:none; -webkit-appearance:none; width:42px!important; height:24px!important; border-radius:var(--pill); background:var(--rule-hard);
+  position:relative; cursor:pointer; transition:background .15s; vertical-align:middle; flex:none; margin:0; border:0; padding:0;
+  min-height:0; /* pro.css gives every phone input a 44px touch height, which stretched the switch into a blob */
+}
+html[data-surface="admin"] input[type=checkbox]::before{
+  content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.3); transition:transform .15s var(--ease);
+}
+html[data-surface="admin"] input[type=checkbox]:checked{ background:var(--green); }
+html[data-surface="admin"] input[type=checkbox]:checked::before{ transform:translateX(18px); }
+html[data-surface="admin"] input[type=checkbox]:focus{ box-shadow:0 0 0 4px rgba(242,179,43,.25); }
+html[data-surface="admin"] input[type=checkbox]:disabled{ opacity:.5; cursor:not-allowed; }
+/* Table row ticks stay small squares: forty switches in a list is noise. */
+html[data-surface="admin"] td input[type=checkbox],html[data-surface="admin"] th input[type=checkbox],html[data-surface="admin"] label.btn input[type=checkbox]{
+  width:20px!important; height:20px!important; border-radius:6px; background:var(--surface); border:2px solid var(--rule-hard);
+}
+html[data-surface="admin"] td input[type=checkbox]::before,html[data-surface="admin"] th input[type=checkbox]::before,html[data-surface="admin"] label.btn input[type=checkbox]::before{
+  width:10px; height:10px; top:3px; left:3px; border-radius:3px; background:transparent; box-shadow:none; transform:none;
+}
+html[data-surface="admin"] td input[type=checkbox]:checked,html[data-surface="admin"] th input[type=checkbox]:checked,html[data-surface="admin"] label.btn input[type=checkbox]:checked{ background:var(--red); border-color:var(--red); }
+html[data-surface="admin"] td input[type=checkbox]:checked::before,html[data-surface="admin"] th input[type=checkbox]:checked::before,html[data-surface="admin"] label.btn input[type=checkbox]:checked::before{ background:#fff; transform:none; }
+html[data-surface="admin"] label.f:has(>input[type=checkbox]){
+  display:flex; align-items:center; gap:12px; flex-direction:row-reverse; justify-content:flex-end;
+  padding:12px 14px; background:var(--surface-2); border-radius:14px;
+}
+html[data-surface="admin"] label.f:has(>input[type=checkbox])>span{ margin:0; text-transform:none; letter-spacing:0; font-size:13.5px; font-weight:700; color:var(--ink); flex:1; }
+html[data-surface="admin"] label.f:has(>input[type=checkbox])>.hint{ flex-basis:100%; margin:0; }
+
+html[data-surface="admin"] .modal{ max-width:640px; padding:0; overflow:hidden; display:flex; flex-direction:column; }
+html[data-surface="admin"] .modal>h3{ padding:26px 30px 0; }
+html[data-surface="admin"] .modal>.desc{ padding:0 30px; margin-bottom:14px; }
+html[data-surface="admin"] .modal>form,html[data-surface="admin"] .modal>div:not(.foot){ padding:6px 30px 0; overflow-y:auto; }
+html[data-surface="admin"] .modal .foot{
+  position:sticky; bottom:0; margin:8px -30px 0; padding:16px 30px 22px; background:var(--surface);
+  border-top:1px solid var(--rule); gap:10px;
+}
+html[data-surface="admin"] .modal .foot .btn:not(.primary):not(.danger){ border-color:transparent; background:var(--surface-2); }
+html[data-surface="admin"] .modal>form>.row{ gap:0 16px!important; }
+html[data-surface="admin"] .modal>form>.row>label.f{ padding-right:0!important; }
+html[data-surface="admin"] .modal .foot .btn{ min-width:110px; justify-content:center; }
+
+/* ── detail views: facts as a ledger, not a dictionary ────────────────── */
+html[data-surface="admin"] .kv{ grid-template-columns:minmax(120px,170px) 1fr; gap:0; font-size:13.5px; }
+html[data-surface="admin"] .kv dt,html[data-surface="admin"] .kv dd{ padding:10px 0; border-bottom:1px solid var(--rule); }
+html[data-surface="admin"] .kv dt{ font-size:11.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); padding-top:12px; }
+html[data-surface="admin"] .kv dd{ font-weight:600; color:var(--ink); }
+html[data-surface="admin"] .kv dt:last-of-type,html[data-surface="admin"] .kv dd:last-of-type{ border-bottom:0; }
+html[data-surface="admin"] .kv dd.mono{ font-family:var(--sans); font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:0; }
+html[data-surface="admin"] .card>.spread:first-child h3,html[data-surface="admin"] .card>.spread h3{ margin-bottom:0; }
+html[data-surface="admin"] .card>.spread{ margin-bottom:14px; }
+html[data-surface="admin"] .tl{ border-left-color:var(--rule-hard); }
+html[data-surface="admin"] .tl li::before{ background:var(--surface); border:3px solid var(--rule-hard); }
+html[data-surface="admin"] .tl li:first-child::before{ background:var(--gold); border-color:var(--gold); box-shadow:0 0 0 4px var(--gold-soft); }
+html[data-surface="admin"] .tl .t{ font-weight:800; }
+html[data-surface="admin"] .checks li{ padding:8px 0; border-bottom:1px solid var(--rule); }
+html[data-surface="admin"] .checks .mark{ border-radius:8px; background:var(--green-soft); color:var(--green); }
+html[data-surface="admin"] .checks li.miss .mark{ background:var(--red-soft); color:var(--red); }
+@media (max-width:560px){
+  html[data-surface="admin"] .kv{ grid-template-columns:1fr; }
+  html[data-surface="admin"] .kv dt{ border-bottom:0; padding-bottom:2px; }
+  html[data-surface="admin"] .modal>h3,html[data-surface="admin"] .modal>.desc,html[data-surface="admin"] .modal>form{ padding-left:20px; padding-right:20px; }
+  html[data-surface="admin"] .modal .foot{ margin-left:-20px; margin-right:-20px; padding-left:20px; padding-right:20px; }
+}
+
+/* Zone map: the zones card only sticks beside the list; stacked on a phone it would slide over it. */
+@media (max-width:900px){ .zm-zones{ position:static!important; } }

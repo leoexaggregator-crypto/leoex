@@ -1,0 +1,2472 @@
+// ═══════════════════════════════════════════════════════════════════════════
+//  AVC DISPATCH — multi-carrier delivery aggregation & reseller platform
+//
+//  Conventions applied throughout:
+//    · Every money column is BigInt minor units + a currency column. No Decimal,
+//      no Float. Ever.
+//    · Every tenant-scoped table carries companyId from day one so that
+//      multi-company / franchise operation is configuration, not a migration.
+//    · Event, log and ledger tables are append-only and partition candidates.
+//    · Soft delete (deletedAt) only where archival is a real business need;
+//      operational records are never soft-deleted.
+// ═══════════════════════════════════════════════════════════════════════════
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ─────────────────────────────────────────────────────────────────
+
+enum UserType {
+  ADMIN
+  SELLER_USER
+  CUSTOMER
+}
+
+enum UserStatus {
+  ACTIVE
+  PENDING
+  SUSPENDED
+  DISABLED
+}
+
+enum ScopeType {
+  GLOBAL
+  COUNTRY
+  SELLER
+  BRANCH
+  SELF
+}
+
+enum SellerStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+  DISABLED
+}
+
+enum DocumentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum IntegrationType {
+  API
+  MANUAL
+}
+
+enum CarrierEnvironment {
+  SANDBOX
+  PRODUCTION
+}
+
+enum CarrierOperation {
+  RATE
+  CREATE_SHIPMENT
+  PICKUP
+  CANCEL
+  TRACK
+  LABEL
+  COD
+  RETURN
+}
+
+enum ServiceScope {
+  DOMESTIC
+  INTERNATIONAL
+}
+
+enum BreakerState {
+  CLOSED
+  OPEN
+  HALF_OPEN
+}
+
+enum SelectionStrategy {
+  MANUAL
+  CHEAPEST
+  FASTEST
+  RECOMMENDED
+  PRIORITY
+}
+
+enum OrderStatus {
+  DRAFT
+  CONFIRMED
+  CANCELLED
+}
+
+enum ShipmentStatus {
+  CREATED
+  CONFIRMED
+  PICKUP_REQUESTED
+  PICKED_UP
+  PROCESSING
+  IN_TRANSIT
+  AT_HUB
+  OUT_FOR_DELIVERY
+  DELIVERY_ATTEMPTED
+  DELIVERED
+  CANCELLED
+  FAILED
+  RETURN_REQUESTED
+  RETURNING
+  RETURNED
+}
+
+enum BookingState {
+  NOT_REQUIRED
+  PENDING
+  BOOKED
+  FAILED
+  CANCELLED
+}
+
+enum ExternalRefType {
+  AWB
+  RETURN
+  PICKUP_REF
+}
+
+enum ChargeType {
+  COURIER_COST
+  FUEL_SURCHARGE
+  REMOTE_AREA_FEE
+  OVERSIZE_FEE
+  PLATFORM_MARGIN
+  SELLER_MARGIN
+  COD_FEE
+  PICKUP_FEE
+  INSURANCE_FEE
+  PACKAGING_FEE
+  RETURN_FEE
+  REATTEMPT_FEE
+  TAX
+  DISCOUNT
+  COURIER_RETURN_COST
+}
+
+enum Party {
+  CUSTOMER
+  SELLER
+  PLATFORM
+  COURIER
+}
+
+enum MarginMode {
+  FLAT
+  PERCENT
+  HYBRID
+  SLAB
+}
+
+enum FeeType {
+  COD
+  RETURN
+  PICKUP
+  INSURANCE
+  PACKAGING
+  FUEL
+  REATTEMPT
+}
+
+enum RateCardStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum CodStatus {
+  PENDING
+  COLLECTED
+  IN_REMITTANCE
+  REMITTED
+  SETTLED
+  FAILED
+  RETURNED
+  DISPUTED
+  WRITTEN_OFF
+}
+
+enum CodMode {
+  COD_INCLUSIVE
+  SELLER_PAID
+}
+
+/// Who hands over the delivery charge, decided per order.
+///
+/// RECIPIENT means the rider collects it at the door on top of the goods —
+/// what a COD-inclusive seller does by default. SENDER means it is paid where
+/// the parcel was handed in, and billed to the seller on their settlement.
+/// The seller's `codMode` only supplies the default; the counter can change it
+/// for the parcel in front of them, because which party is paying is a fact
+/// about that delivery and not about the merchant.
+enum DeliveryPayer {
+  SENDER
+  RECIPIENT
+}
+
+enum SettlementStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  PROCESSING
+  PAID
+  FAILED
+  ADJUSTED
+}
+
+/// How a delivery company's freight bill was actually discharged.
+///
+/// NETTED_OFF_COD is the one that matters: most Sri Lankan carriers never
+/// receive a transfer at all — they keep their freight out of the COD they
+/// collected and remit the rest. That is a payment, and it has to be booked as
+/// one, or the payable never closes and the receivable never clears.
+enum CarrierPaymentMethod {
+  BANK_TRANSFER
+  CASH
+  CHEQUE
+  NETTED_OFF_COD
+  WRITE_OFF
+}
+
+enum SettlementCycle {
+  DAILY
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+  ON_DEMAND
+  THRESHOLD
+}
+
+enum ReturnOrigin {
+  FAILED_DELIVERY
+  CUSTOMER_REQUEST
+  SELLER_RECALL
+  CARRIER_INITIATED
+}
+
+enum ReturnStatus {
+  REQUESTED
+  ACCEPTED
+  RETURNING
+  RECEIVED
+  REJECTED
+  CANCELLED
+}
+
+enum CancellationStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum PickupStatus {
+  REQUESTED
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+enum TaskStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum EventSource {
+  WEBHOOK
+  POLL
+  MANUAL
+  SYSTEM
+}
+
+enum NotificationChannel {
+  PUSH
+  SMS
+  EMAIL
+  IN_APP
+  WHATSAPP
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  FAILED
+  READ
+}
+
+/// Lifecycle of one outbound call to the WhatsApp notification service.
+/// SKIPPED is its own state, not a failure: the service deliberately sends
+/// nothing when the notification is switched off, a duplicate, rate-capped or
+/// has no template or phone number, and retrying that would change nothing.
+enum WhatsAppDispatchStatus {
+  QUEUED
+  SENT
+  SKIPPED
+  FAILED
+}
+
+enum LedgerAccountType {
+  ASSET
+  LIABILITY
+  INCOME
+  EXPENSE
+}
+
+enum TopupStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum AdjustmentDirection {
+  CREDIT
+  DEBIT
+}
+
+enum IdempotencyStatus {
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+enum LabelFormat {
+  PDF_4X6
+  PDF_A4
+  ZPL
+  CARRIER
+}
+
+enum RemittanceStatus {
+  IMPORTED
+  RECONCILING
+  RECONCILED
+  DISPUTED
+  CLOSED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_ON_USER
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum TicketCategory {
+  DELIVERY_ISSUE
+  COURIER_ISSUE
+  PAYMENT_ISSUE
+  COD_ISSUE
+  SELLER_ISSUE
+  TECHNICAL_ISSUE
+  OTHER
+}
+
+// ═══ IDENTITY & ACCESS ═════════════════════════════════════════════════════
+
+model Company {
+  id        Int      @id @default(autoincrement())
+  name      String
+  slug      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("companies")
+}
+
+model User {
+  id           BigInt     @id @default(autoincrement())
+  companyId    Int        @default(1)
+  type         UserType
+  status       UserStatus @default(ACTIVE)
+  name         String
+  email        String?
+  phone        String?
+  passwordHash String?
+  /// TOTP secret, encrypted at rest. Mandatory for every ADMIN user.
+  mfaSecretEnc String?
+  mfaEnabled   Boolean    @default(false)
+  /// Last TOTP time-step accepted, so a code cannot be used twice.
+  mfaLastStep  BigInt?
+  /// Staff: whether this login must use the authenticator step. A Super Admin
+  /// can switch it off per person; on by default.
+  mfaRequired  Boolean    @default(true)
+  locale       String     @default("en")
+  timezone     String     @default("Asia/Colombo")
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  deletedAt    DateTime?
+
+  roles         UserRole[]
+  sessions      Session[]
+  loginActivity LoginActivity[]
+  deviceTokens  DeviceToken[]
+  branchStaff   BranchStaff[]
+  auditLogs     AuditLog[]      @relation("AuditActor")
+  notifications Notification[]
+  permissionOverrides UserPermission[]
+
+  @@unique([companyId, email])
+  @@unique([companyId, phone])
+  @@index([companyId, type, status])
+  @@map("users")
+}
+
+model Role {
+  id          Int       @id @default(autoincrement())
+  companyId   Int       @default(1)
+  slug        String
+  name        String
+  description String?
+  isSystem    Boolean   @default(false)
+  scopeType   ScopeType @default(GLOBAL)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  permissions RolePermission[]
+  users       UserRole[]
+
+  @@unique([companyId, slug])
+  @@map("roles")
+}
+
+model Permission {
+  id           Int     @id @default(autoincrement())
+  slug         String  @unique
+  resource     String
+  action       String
+  /// True for the hard-denied set. The guard checks this BEFORE the grant
+  /// tables, so no data edit can escalate a non-super-admin.
+  isRestricted Boolean @default(false)
+  description  String?
+
+  roles RolePermission[]
+  users UserPermission[]
+
+  @@index([resource])
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       Int
+  permissionId Int
+  grantedAt    DateTime @default(now())
+  grantedBy    BigInt?
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+/// One person's exception to what their role gives them: a permission added
+/// (ALLOW, always GLOBAL) or taken away (DENY, whatever scope the role had).
+/// Restricted permissions are refused on write and ignored by the guard.
+model UserPermission {
+  userId       BigInt
+  permissionId Int
+  effect       PermissionEffect
+  grantedBy    BigInt?
+  createdAt    DateTime         @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, permissionId])
+  @@map("user_permissions")
+}
+
+enum PermissionEffect {
+  ALLOW
+  DENY
+}
+
+model UserRole {
+  id        BigInt    @id @default(autoincrement())
+  userId    BigInt
+  roleId    Int
+  scopeType ScopeType
+  /// Null for GLOBAL. Otherwise the seller / branch / country id the grant covers.
+  scopeId   BigInt?
+  createdAt DateTime  @default(now())
+  createdBy BigInt?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId, scopeType, scopeId])
+  @@index([userId])
+  @@map("user_roles")
+}
+
+model Session {
+  id               BigInt    @id @default(autoincrement())
+  userId           BigInt
+  refreshTokenHash String    @unique
+  /// Session family for refresh-rotation reuse detection. A replayed token
+  /// revokes the whole family and raises a security alert.
+  familyId         String
+  deviceId         String?
+  deviceName       String?
+  app              String?
+  ip               String?
+  userAgent        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  revokedReason    String?
+  /// The login that started this family passed the authenticator-code step.
+  /// Carried to every refreshed session of the family.
+  mfaVerified      Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  lastUsedAt       DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([familyId])
+  @@map("sessions")
+}
+
+model OtpCode {
+  id          BigInt    @id @default(autoincrement())
+  target      String
+  channel     String
+  codeHash    String
+  purpose     String
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  ip          String?
+  createdAt   DateTime  @default(now())
+
+  @@index([target, purpose, consumedAt])
+  @@index([expiresAt])
+  @@map("otp_codes")
+}
+
+model ApiKey {
+  id          BigInt    @id @default(autoincrement())
+  companyId   Int       @default(1)
+  ownerType   String
+  ownerId     BigInt
+  name        String
+  keyPrefix   String    @unique
+  secretHash  String
+  scopes      String[]
+  quotaPerMin Int       @default(120)
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  createdBy   BigInt?
+
+  @@index([ownerType, ownerId])
+  @@map("api_keys")
+}
+
+model LoginActivity {
+  id         BigInt   @id @default(autoincrement())
+  userId     BigInt?
+  identifier String
+  result     String
+  reason     String?
+  ip         String?
+  userAgent  String?
+  at         DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, at])
+  @@index([identifier, at])
+  @@map("login_activity")
+}
+
+// ═══ GEOGRAPHY & CATALOG ═══════════════════════════════════════════════════
+
+model Country {
+  id            Int      @id @default(autoincrement())
+  iso2          String   @unique
+  iso3          String   @unique
+  name          String
+  currency      String
+  dialCode      String
+  weightUnit    String   @default("kg")
+  dimensionUnit String   @default("cm")
+  timezone      String   @default("Asia/Colombo")
+  addressFormat Json?
+  isActive      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  cities      City[]
+  zones       Zone[]
+  addresses   Address[]
+  marginRules MarginRule[]
+
+  @@map("countries")
+}
+
+model City {
+  id           Int      @id @default(autoincrement())
+  countryId    Int
+  district     String?
+  name         String
+  postalPrefix String?
+  latitude     Float?
+  longitude    Float?
+  /// Platform pricing zone this city is delivered under. Resolved first at
+  /// quote time; the carrier-zone code match is only a fallback.
+  zoneId       Int?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  country       Country           @relation(fields: [countryId], references: [id])
+  zone          Zone?             @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+  addresses     Address[]
+  customers     Customer[]
+  zoneCities    CourierZoneCity[]
+  trackingEvent TrackingEvent[]
+  orderDrafts   OrderDraft[]
+
+  @@unique([countryId, district, name])
+  @@index([countryId, isActive])
+  @@index([zoneId])
+  @@map("cities")
+}
+
+model Zone {
+  id        Int      @id @default(autoincrement())
+  companyId Int      @default(1)
+  countryId Int
+  code      String
+  name      String
+  createdAt DateTime @default(now())
+
+  country      Country       @relation(fields: [countryId], references: [id])
+  pricingRules PricingRule[]
+  cities       City[]
+
+  @@unique([companyId, countryId, code])
+  @@map("zones")
+}
+
+model WeightSlab {
+  id        Int      @id @default(autoincrement())
+  companyId Int      @default(1)
+  fromGrams Int
+  toGrams   Int
+  label     String
+  sort      Int      @default(0)
+  createdAt DateTime @default(now())
+
+  pricingRules PricingRule[]
+
+  @@unique([companyId, fromGrams, toGrams])
+  @@index([companyId, sort])
+  @@map("weight_slabs")
+}
+
+model Currency {
+  code          String   @id
+  symbol        String
+  minorUnit     Int      @default(2)
+  /// Rate to the platform base currency. Snapshotted onto shipments at
+  /// confirmation so historic records never move with the market.
+  rateToBase    Decimal  @default(1) @db.Decimal(18, 8)
+  rateUpdatedAt DateTime @default(now())
+  isActive      Boolean  @default(true)
+
+  @@map("currencies")
+}
+
+// ═══ SELLERS & CUSTOMERS ═══════════════════════════════════════════════════
+
+model Seller {
+  id                 Int               @id @default(autoincrement())
+  companyId          Int               @default(1)
+  businessName       String
+  ownerName          String
+  phone              String
+  email              String?
+  registrationNo     String?
+  nic                String?
+  status             SellerStatus      @default(PENDING)
+  statusReason       String?
+  approvedBy         BigInt?
+  approvedAt         DateTime?
+  codMode            CodMode           @default(COD_INCLUSIVE)
+  settlementCycle    SettlementCycle   @default(WEEKLY)
+  settlementDay      Int?
+  settlementHoldDays Int               @default(2)
+  /// Maximum unsettled COD the platform will carry for this seller.
+  riskLimitMinor     BigInt            @default(0)
+  /// How much this seller may owe the platform before new bookings stop.
+  ///
+  /// Zero means no limit, which is what every seller had before the column
+  /// existed — a default that starts blocking people is not a default. The
+  /// balance it is checked against is derived from charge lines, COD and
+  /// adjustments, never stored, so it cannot drift from the ledger.
+  creditLimitMinor   BigInt            @default(0)
+  /// A shop used for trying the system out. Left out of every company-wide
+  /// total (dashboard, finance, payout runs, carrier bills); its own pages
+  /// still show its numbers so testing keeps working.
+  isTest             Boolean           @default(false)
+  currency           String            @default("LKR")
+  selectionStrategy  SelectionStrategy @default(MANUAL)
+  defaultCourierId   Int?
+  logoFileId         BigInt?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  deletedAt          DateTime?
+
+  documents    SellerDocument[]
+  bankAccounts SellerBankAccount[]
+  branches     Branch[]
+  customers    Customer[]
+  orders       Order[]
+  orderDrafts  OrderDraft[]
+  pricing      SellerPricing[]
+  settlements  Settlement[]
+  adjustments  Adjustment[]
+  topups       SellerTopup[]
+  pricingRules PricingRule[]
+  marginRules  MarginRule[]
+
+  @@index([companyId, status])
+  @@index([companyId, phone])
+  @@map("sellers")
+}
+
+model SellerDocument {
+  id           BigInt         @id @default(autoincrement())
+  sellerId     Int
+  type         String
+  fileId       BigInt
+  status       DocumentStatus @default(PENDING)
+  reviewedBy   BigInt?
+  reviewedAt   DateTime?
+  rejectReason String?
+  createdAt    DateTime       @default(now())
+
+  seller Seller @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@index([sellerId, status])
+  @@map("seller_documents")
+}
+
+model SellerBankAccount {
+  id             BigInt    @id @default(autoincrement())
+  sellerId       Int
+  bankName       String
+  branchName     String?
+  /// Column-level encrypted. Never returned by any API in full.
+  accountNoEnc   String
+  accountNoLast4 String
+  holderName     String
+  isPrimary      Boolean   @default(false)
+  verifiedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  seller Seller @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@index([sellerId, isPrimary])
+  @@map("seller_bank_accounts")
+}
+
+model Branch {
+  id            Int       @id @default(autoincrement())
+  companyId     Int       @default(1)
+  sellerId      Int
+  name          String
+  code          String?
+  phone         String?
+  email         String?
+  addressId     BigInt?
+  latitude      Float?
+  longitude     Float?
+  openingHours  Json?
+  managerUserId BigInt?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  seller            Seller             @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  address           Address?           @relation(fields: [addressId], references: [id])
+  staff             BranchStaff[]
+  pickupLocations   PickupLocation[]
+  orders            Order[]
+  orderDrafts       OrderDraft[]
+  pickupRequests    PickupRequest[]
+  pricingRules      PricingRule[]
+  carrierWarehouses CarrierWarehouse[]
+
+  @@unique([sellerId, code])
+  @@index([companyId, sellerId, isActive])
+  @@map("branches")
+}
+
+model BranchStaff {
+  id        BigInt   @id @default(autoincrement())
+  branchId  Int
+  userId    BigInt
+  roleId    Int
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, userId])
+  @@index([userId, isActive])
+  @@map("branch_staff")
+}
+
+model PickupLocation {
+  id            BigInt   @id @default(autoincrement())
+  branchId      Int
+  label         String
+  addressId     BigInt?
+  contactName   String?
+  contactPhone  String?
+  defaultWindow Json?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  branch    Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  address   Address?   @relation(fields: [addressId], references: [id])
+  shipments Shipment[]
+
+  @@index([branchId, isActive])
+  @@map("pickup_locations")
+}
+
+/// The party a parcel is delivered TO. Created implicitly on first shipment and
+/// upgraded when the person verifies the phone number in the tracking app.
+///
+/// Not to be confused with `Customer`, which is the party the parcel comes FROM.
+model Recipient {
+  id           BigInt    @id @default(autoincrement())
+  companyId    Int       @default(1)
+  phone        String
+  name         String?
+  email        String?
+  isRegistered Boolean   @default(false)
+  userId       BigInt?   @unique
+  locale       String    @default("en")
+  blockedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  orders    Order[]
+  addresses Address[]
+
+  @@unique([companyId, phone])
+  @@index([companyId, isRegistered])
+  @@map("recipients")
+}
+
+/// The party that hands the parcel over to us — a shop, an agent, a walk-in
+/// sender. A seller consolidating for many small shops records each one here,
+/// so every parcel traces back to whoever actually gave it to us.
+///
+/// Scoped to a seller: the same phone number under two sellers is two rows,
+/// because one seller's customer list must not leak into another's.
+model Customer {
+  id           BigInt    @id @default(autoincrement())
+  companyId    Int       @default(1)
+  sellerId     Int
+  /// The seller's own reference for this customer, if they keep one.
+  code         String?
+  name         String
+  phone        String
+  altPhone     String?
+  email        String?
+  nic          String?
+  addressLine1 String?
+  cityId       Int?
+  notes        String?
+  /// Blocked customers cannot be attached to a new booking. Parcels already
+  /// booked under them keep moving.
+  blockedAt    DateTime?
+  createdBy    BigInt?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  seller Seller  @relation(fields: [sellerId], references: [id])
+  city   City?   @relation(fields: [cityId], references: [id])
+  orders Order[]
+
+  @@unique([companyId, sellerId, phone])
+  @@index([companyId, sellerId, name])
+  @@map("customers")
+}
+
+model Address {
+  id           BigInt   @id @default(autoincrement())
+  companyId    Int      @default(1)
+  recipientId  BigInt?
+  line1        String
+  line2        String?
+  cityId       Int?
+  cityName     String
+  district     String?
+  postalCode   String?
+  countryId    Int
+  latitude     Float?
+  longitude    Float?
+  contactName  String?
+  contactPhone String?
+  isDefault    Boolean  @default(false)
+  /// 0-100 heuristic quality score surfaced to the seller before confirmation.
+  qualityScore Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  recipient       Recipient?       @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  city            City?            @relation(fields: [cityId], references: [id])
+  country         Country          @relation(fields: [countryId], references: [id])
+  branches        Branch[]
+  pickupLocations PickupLocation[]
+  shipments       Shipment[]
+
+  @@index([companyId, recipientId])
+  @@index([cityId])
+  @@map("addresses")
+}
+
+// ═══ CARRIER NETWORK ═══════════════════════════════════════════════════════
+
+model Courier {
+  id                  Int                @id @default(autoincrement())
+  companyId           Int                @default(1)
+  name                String
+  slug                String
+  integrationType     IntegrationType
+  logoFileId          BigInt?
+  contactName         String?
+  contactPhone        String?
+  contactEmail        String?
+  /// Public tracking URL template, e.g. "https://x.com/track?n={awb}".
+  trackingUrlTemplate String?
+  awbFormatRegex      String?
+  /// Whether a seller may print the label only once this carrier's own waybill
+  /// has been recorded. True for carriers whose AWB is the number the parcel
+  /// actually travels under — printing before it exists produces a label the
+  /// carrier cannot scan.
+  requireAwbForLabel  Boolean            @default(true)
+  isActive            Boolean            @default(true)
+  priority            Int                @default(100)
+  isDefault           Boolean            @default(false)
+  backupCourierId     Int?
+  /// Whether the customer-facing surfaces may name this carrier. The external
+  /// AWB is never exposed to customers under any setting.
+  discloseToCustomer  Boolean            @default(false)
+  breakerState        BreakerState       @default(CLOSED)
+  breakerOpenedAt     DateTime?
+  breakerFailures     Int                @default(0)
+  environment         CarrierEnvironment @default(SANDBOX)
+  /// True when this carrier keeps its freight out of the COD it collected and
+  /// remits the net. Their remittance is then *supposed* to be short by
+  /// exactly the freight, and treating that gap as a shortfall would flag
+  /// every single import as a dispute. See the remittance importer.
+  remitsNetOfFreight  Boolean            @default(false)
+  /// Day of month the carrier invoices on, for the payables ageing. Null when
+  /// they bill per remittance rather than on a cycle.
+  billingDay          Int?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  archivedAt          DateTime?
+
+  services        CourierService[]
+  payments        CarrierPayment[]
+  credentials     CourierCredential[]
+  endpoints       CourierEndpoint[]
+  zones           CourierZone[]
+  statusMappings  CourierStatusMap[]
+  apiLogs         CourierApiLog[]
+  shipments       Shipment[]
+  externalRefs    ExternalTrackingNumber[]
+  rateCards       RateCard[]
+  codTransactions CodTransaction[]
+  remittances     CodRemittance[]
+  rawEvents       RawCarrierEvent[]
+  pickupRequests  PickupRequest[]
+  manualTasks     ManualBookingTask[]
+  marginRules     MarginRule[]
+  warehouses      CarrierWarehouse[]
+  carrierWaybills CarrierWaybill[]
+
+  @@unique([companyId, slug])
+  @@index([companyId, isActive, priority])
+  @@map("couriers")
+}
+
+model CourierService {
+  id              Int          @id @default(autoincrement())
+  courierId       Int
+  code            String
+  name            String
+  scope           ServiceScope @default(DOMESTIC)
+  transitMinHours Int
+  transitMaxHours Int
+  supportsCod     Boolean      @default(true)
+  supportsReturn  Boolean      @default(true)
+  supportsPickup  Boolean      @default(true)
+  minWeightGrams  Int          @default(0)
+  maxWeightGrams  Int          @default(30000)
+  maxLengthCm     Int?
+  maxValueMinor   BigInt?
+  isActive        Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  courier        Courier                 @relation(fields: [courierId], references: [id], onDelete: Cascade)
+  serviceability CourierServiceability[]
+  shipments      Shipment[]
+  pricingRules   PricingRule[]
+
+  @@unique([courierId, code])
+  @@index([courierId, isActive])
+  @@map("courier_services")
+}
+
+/// Encrypted credential store. Every column ending `Enc` is envelope-encrypted
+/// with a per-row data key; the master key lives outside the repository. These
+/// columns are excluded from the default selection set and are readable only by
+/// the carrier gateway's vault service.
+model CourierCredential {
+  id             BigInt             @id @default(autoincrement())
+  courierId      Int
+  environment    CarrierEnvironment
+  label          String?
+  apiKeyEnc      String?
+  apiSecretEnc   String?
+  accountIdEnc   String?
+  usernameEnc    String?
+  passwordEnc    String?
+  extraEnc       String?
+  /// Cached OAuth token so every call does not re-authenticate.
+  tokenCache     String?
+  tokenExpiresAt DateTime?
+  /// Non-secret hint shown in the admin UI, e.g. "sk_live_••••4821".
+  maskedHint     String?
+  rotatedAt      DateTime?
+  lastUsedAt     DateTime?
+  createdAt      DateTime           @default(now())
+  createdBy      BigInt?
+
+  courier Courier @relation(fields: [courierId], references: [id], onDelete: Cascade)
+
+  @@unique([courierId, environment])
+  @@map("courier_credentials")
+}
+
+/// Config-driven endpoint map. The generic REST adapter is entirely powered by
+/// these rows, which is why most carriers need no code at all.
+model CourierEndpoint {
+  id          BigInt             @id @default(autoincrement())
+  courierId   Int
+  environment CarrierEnvironment
+  operation   CarrierOperation
+  baseUrl     String
+  method      String             @default("POST")
+  path        String
+  headers     Json?
+  authScheme  String             @default("API_KEY_HEADER")
+  requestMap  Json?
+  responseMap Json?
+  timeoutMs   Int                @default(15000)
+  maxRetries  Int                @default(5)
+  isActive    Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  courier Courier @relation(fields: [courierId], references: [id], onDelete: Cascade)
+
+  @@unique([courierId, environment, operation])
+  @@map("courier_endpoints")
+}
+
+model CourierZone {
+  id        Int      @id @default(autoincrement())
+  courierId Int
+  code      String
+  name      String
+  countryId Int?
+  createdAt DateTime @default(now())
+
+  courier       Courier                 @relation(fields: [courierId], references: [id], onDelete: Cascade)
+  cities        CourierZoneCity[]
+  originOf      CourierServiceability[] @relation("OriginZone")
+  destinationOf CourierServiceability[] @relation("DestZone")
+
+  @@unique([courierId, code])
+  @@map("courier_zones")
+}
+
+model CourierZoneCity {
+  id            BigInt  @id @default(autoincrement())
+  courierZoneId Int
+  cityId        Int
+  postalFrom    String?
+  postalTo      String?
+
+  zone CourierZone @relation(fields: [courierZoneId], references: [id], onDelete: Cascade)
+  city City        @relation(fields: [cityId], references: [id], onDelete: Cascade)
+
+  @@unique([courierZoneId, cityId])
+  @@index([cityId])
+  @@map("courier_zone_cities")
+}
+
+/// The gate every carrier must pass before it can appear in a quote list.
+model CourierServiceability {
+  id               BigInt  @id @default(autoincrement())
+  courierServiceId Int
+  originZoneId     Int
+  destZoneId       Int
+  isServiceable    Boolean @default(true)
+  codAllowed       Boolean @default(true)
+  maxWeightGrams   Int?
+  maxCodMinor      BigInt?
+  transitHours     Int?
+
+  service    CourierService @relation(fields: [courierServiceId], references: [id], onDelete: Cascade)
+  originZone CourierZone    @relation("OriginZone", fields: [originZoneId], references: [id], onDelete: Cascade)
+  destZone   CourierZone    @relation("DestZone", fields: [destZoneId], references: [id], onDelete: Cascade)
+
+  @@unique([courierServiceId, originZoneId, destZoneId])
+  @@index([destZoneId])
+  @@map("courier_serviceability")
+}
+
+/// Raw carrier status vocabulary → our canonical status. Editable by admin,
+/// with an unmapped-event inbox feeding new rows.
+model CourierStatusMap {
+  id             BigInt         @id @default(autoincrement())
+  courierId      Int?
+  rawCode        String?
+  rawTextPattern String?
+  internalStatus ShipmentStatus
+  isTerminal     Boolean        @default(false)
+  /// Higher wins when several rows match. Exact code beats regex beats default.
+  priority       Int            @default(100)
+  createdAt      DateTime       @default(now())
+  createdBy      BigInt?
+
+  courier Courier? @relation(fields: [courierId], references: [id], onDelete: Cascade)
+
+  @@unique([courierId, rawCode])
+  @@index([courierId, priority])
+  @@map("courier_status_map")
+}
+
+/// Append-only. Partitioned monthly with a retention policy.
+model CourierApiLog {
+  id              BigInt           @id @default(autoincrement())
+  courierId       Int
+  operation       CarrierOperation
+  shipmentId      BigInt?
+  requestRedacted Json?
+  responseBody    Json?
+  httpStatus      Int?
+  latencyMs       Int?
+  success         Boolean          @default(false)
+  errorCode       String?
+  errorMessage    String?
+  attempt         Int              @default(1)
+  traceId         String?
+  at              DateTime         @default(now())
+
+  courier Courier @relation(fields: [courierId], references: [id], onDelete: Cascade)
+
+  @@index([courierId, at])
+  @@index([shipmentId])
+  @@index([at])
+  @@map("courier_api_logs")
+}
+
+// ═══ PRICING ═══════════════════════════════════════════════════════════════
+
+model PricingPlan {
+  id                   Int             @id @default(autoincrement())
+  companyId            Int             @default(1)
+  code                 String
+  name                 String
+  description          String?
+  isDefault            Boolean         @default(false)
+  isActive             Boolean         @default(true)
+  maxSellerMarginMinor BigInt?
+  /// Share of the price-list spread (sell − courier cost) paid to the seller, in basis points. 5000 = half.
+  spreadSellerShareBp  Int             @default(0)
+  settlementCycle      SettlementCycle @default(WEEKLY)
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  rateCards     RateCard[]
+  sellerPricing SellerPricing[]
+  pricingRules  PricingRule[]
+  marginRules   MarginRule[]
+  feeRules      FeeRule[]
+
+  @@unique([companyId, code])
+  @@map("pricing_plans")
+}
+
+/// Versioned rate card. Draft → published, with effective dates, so a mid-month
+/// price change is auditable rather than destructive.
+model RateCard {
+  id            BigInt         @id @default(autoincrement())
+  companyId     Int            @default(1)
+  courierId     Int
+  planId        Int?
+  version       Int            @default(1)
+  name          String
+  currency      String         @default("LKR")
+  status        RateCardStatus @default(DRAFT)
+  effectiveFrom DateTime
+  effectiveTo   DateTime?
+  publishedBy   BigInt?
+  publishedAt   DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  courier Courier       @relation(fields: [courierId], references: [id], onDelete: Cascade)
+  plan    PricingPlan?  @relation(fields: [planId], references: [id])
+  rules   PricingRule[]
+
+  @@unique([courierId, planId, version])
+  @@index([companyId, status, effectiveFrom])
+  @@map("rate_cards")
+}
+
+/// A single rate rule. Nullable dimensions are wildcards; the number and
+/// weight of the dimensions a rule pins down produce its specificity score,
+/// and the highest score wins. `specificity` is denormalised at write time so
+/// resolution is a plain indexed ORDER BY rather than a computation.
+model PricingRule {
+  id               BigInt    @id @default(autoincrement())
+  companyId        Int       @default(1)
+  rateCardId       BigInt
+  planId           Int?
+  sellerId         Int?
+  branchId         Int?
+  courierServiceId Int?
+  zoneId           Int?
+  countryId        Int?
+  weightSlabId     Int?
+  /// Base charge for the slab.
+  baseMinor        BigInt
+  /// Charge per additional unit beyond the slab.
+  perUnitMinor     BigInt    @default(0)
+  unitGrams        Int       @default(1000)
+  /// Weight covered by the base charge; per-unit applies beyond it. Null = the
+  /// slab's upper bound (flat within the slab). Lets a wide slab such as
+  /// "10 – 30 kg" charge base-at-10-kg plus per-kg inside it.
+  includedGrams    Int?
+  /// What we sell this cell for (base / per unit), when the tariff is a
+  /// price list rather than cost + formula margin. The platform margin then
+  /// becomes sell − courier cost for this cell; margin rules are not applied.
+  sellBaseMinor    BigInt?
+  sellPerUnitMinor BigInt?
+  fuelSurchargeBp  Int       @default(0)
+  remoteAreaMinor  BigInt    @default(0)
+  currency         String    @default("LKR")
+  specificity      Int       @default(0)
+  effectiveFrom    DateTime  @default(now())
+  effectiveTo      DateTime?
+  isActive         Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  createdBy        BigInt?
+
+  rateCard    RateCard        @relation(fields: [rateCardId], references: [id], onDelete: Cascade)
+  plan        PricingPlan?    @relation(fields: [planId], references: [id])
+  seller      Seller?         @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  branch      Branch?         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  service     CourierService? @relation(fields: [courierServiceId], references: [id], onDelete: Cascade)
+  zone        Zone?           @relation(fields: [zoneId], references: [id])
+  weightSlab  WeightSlab?     @relation(fields: [weightSlabId], references: [id])
+  chargeLines ChargeLine[]
+
+  @@index([rateCardId, isActive, specificity])
+  @@index([sellerId])
+  @@index([companyId, effectiveFrom])
+  @@map("pricing_rules")
+}
+
+model MarginRule {
+  id            BigInt     @id @default(autoincrement())
+  companyId     Int        @default(1)
+  scopeType     String     @default("PLAN")
+  planId        Int?
+  sellerId      Int?
+  /// Optional carrier / destination-country scope — "DHL to the UK: 20%, min Rs. 2,000".
+  courierId     Int?
+  countryId     Int?
+  /// PLATFORM or SELLER — whose margin this rule computes.
+  party         Party
+  mode          MarginMode @default(HYBRID)
+  flatMinor     BigInt     @default(0)
+  percentBp     Int        @default(0)
+  minMinor      BigInt?
+  maxMinor      BigInt?
+  /// SLAB mode: [{ "uptoMinor": "50000", "flatMinor": "7500" }, ...]
+  slabs         Json?
+  currency      String     @default("LKR")
+  specificity   Int        @default(0)
+  isActive      Boolean    @default(true)
+  effectiveFrom DateTime   @default(now())
+  effectiveTo   DateTime?
+  createdAt     DateTime   @default(now())
+  createdBy     BigInt?
+
+  plan    PricingPlan? @relation(fields: [planId], references: [id])
+  seller  Seller?      @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  courier Courier?     @relation(fields: [courierId], references: [id], onDelete: Cascade)
+  country Country?     @relation(fields: [countryId], references: [id])
+
+  @@index([companyId, party, isActive, specificity])
+  @@index([courierId])
+  @@index([countryId])
+  @@map("margin_rules")
+}
+
+model FeeRule {
+  id               BigInt     @id @default(autoincrement())
+  companyId        Int        @default(1)
+  planId           Int?
+  sellerId         Int?
+  courierId        Int?
+  feeType          FeeType
+  mode             MarginMode @default(FLAT)
+  flatMinor        BigInt     @default(0)
+  percentBp        Int        @default(0)
+  minMinor         BigInt?
+  maxMinor         BigInt?
+  /// What the carrier charges us for the same event (a returned parcel, a
+  /// re-attempt). Recorded as a COURIER_COST line so profit on the event is
+  /// fee − this, not the whole fee.
+  courierCostMinor BigInt     @default(0)
+  currency         String     @default("LKR")
+  specificity      Int        @default(0)
+  isActive         Boolean    @default(true)
+  effectiveFrom    DateTime   @default(now())
+  effectiveTo      DateTime?
+  createdAt        DateTime   @default(now())
+  createdBy        BigInt?
+
+  plan PricingPlan? @relation(fields: [planId], references: [id])
+
+  @@index([companyId, feeType, isActive, specificity])
+  @@map("fee_rules")
+}
+
+model SellerPricing {
+  id            BigInt    @id @default(autoincrement())
+  sellerId      Int
+  planId        Int
+  effectiveFrom DateTime  @default(now())
+  effectiveTo   DateTime?
+  assignedBy    BigInt?
+  createdAt     DateTime  @default(now())
+
+  seller Seller      @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  plan   PricingPlan @relation(fields: [planId], references: [id])
+
+  @@index([sellerId, effectiveFrom])
+  @@map("seller_pricing")
+}
+
+/// Short-lived priced options. A chosen quote is copied into immutable
+/// ChargeLine rows on the shipment; the quote itself then expires.
+model Quote {
+  id          BigInt    @id @default(autoincrement())
+  companyId   Int       @default(1)
+  sellerId    Int
+  branchId    Int?
+  requestHash String
+  request     Json
+  options     Json
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([sellerId, requestHash, expiresAt])
+  @@index([expiresAt])
+  @@map("quotes")
+}
+
+// ═══ ORDERS, SHIPMENTS & TRACKING ══════════════════════════════════════════
+
+model Order {
+  id              BigInt        @id @default(autoincrement())
+  companyId       Int           @default(1)
+  sellerId        Int
+  branchId        Int?
+  recipientId     BigInt
+  /// Who handed the parcel over. Null on orders booked before customers were
+  /// recorded, and on legacy API clients that only send a recipient.
+  customerId      BigInt?
+  sellerReference String?
+  status          OrderStatus   @default(DRAFT)
+  /// Who pays the delivery charge on this order. Defaults to RECIPIENT, which
+  /// is what every order booked before the field existed did.
+  deliveryPayer   DeliveryPayer @default(RECIPIENT)
+  codAmountMinor  BigInt        @default(0)
+  currency        String        @default("LKR")
+  notes           String?
+  createdBy       BigInt?
+  confirmedAt     DateTime?
+  cancelledAt     DateTime?
+  cancelReason    String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  seller    Seller     @relation(fields: [sellerId], references: [id])
+  branch    Branch?    @relation(fields: [branchId], references: [id])
+  recipient Recipient  @relation(fields: [recipientId], references: [id])
+  customer  Customer?  @relation(fields: [customerId], references: [id])
+  shipments Shipment[]
+
+  @@unique([sellerId, sellerReference])
+  @@index([companyId, customerId, createdAt])
+  @@index([companyId, sellerId, createdAt])
+  @@index([companyId, status, createdAt])
+  @@map("orders")
+}
+
+model Shipment {
+  id                   BigInt         @id @default(autoincrement())
+  companyId            Int            @default(1)
+  orderId              BigInt
+  courierId            Int?
+  courierServiceId     Int?
+  status               ShipmentStatus @default(CREATED)
+  /// Denormalised rank of `status`. A carrier event with a lower rank can never
+  /// move the shipment backwards, which makes out-of-order webhooks harmless.
+  statusRank           Int            @default(10)
+  bookingState         BookingState   @default(PENDING)
+  bookingError         String?
+  bookingAttempts      Int            @default(0)
+  /// Booking retries back off: no attempt before this time.
+  nextBookingAttemptAt DateTime?
+  /// Tracking poll bookkeeping so no shipment is polled forever and none is starved.
+  lastPolledAt         DateTime?
+  weightGrams          Int
+  lengthCm             Int?
+  widthCm              Int?
+  heightCm             Int?
+  pieces               Int            @default(1)
+  parcelType           String?
+  declaredValueMinor   BigInt         @default(0)
+  codAmountMinor       BigInt         @default(0)
+  currency             String         @default("LKR")
+  /// FX rate to base currency, snapshotted at confirmation.
+  fxRateToBase         Decimal        @default(1) @db.Decimal(18, 8)
+  isFragile            Boolean        @default(false)
+  handlingNotes        String?
+  pickupLocationId     BigInt?
+  destAddressId        BigInt
+  originZoneId         Int?
+  destZoneId           Int?
+  etaAt                DateTime?
+  pickedUpAt           DateTime?
+  deliveredAt          DateTime?
+  attempts             Int            @default(0)
+  lastEventAt          DateTime?
+  quoteId              BigInt?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  order              Order                    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  courier            Courier?                 @relation(fields: [courierId], references: [id])
+  service            CourierService?          @relation(fields: [courierServiceId], references: [id])
+  pickupLocation     PickupLocation?          @relation(fields: [pickupLocationId], references: [id])
+  destAddress        Address                  @relation(fields: [destAddressId], references: [id])
+  trackingNumber     TrackingNumber?
+  externalRefs       ExternalTrackingNumber[]
+  chargeLines        ChargeLine[]
+  events             TrackingEvent[]
+  rawEvents          RawCarrierEvent[]
+  labels             ShipmentLabel[]
+  carrierWaybill     CarrierWaybill?
+  codTransaction     CodTransaction?
+  returns            ReturnRequest[]
+  cancellations      CancellationRequest[]
+  pickupItems        PickupRequestItem[]
+  manualTasks        ManualBookingTask[]
+  settlementItems    SettlementItem[]
+  whatsappDispatches WhatsAppDispatch[]
+
+  @@index([companyId, status, createdAt])
+  @@index([companyId, courierId, status])
+  @@index([orderId])
+  @@index([status, lastEventAt])
+  @@map("shipments")
+}
+
+/// The master identifier. Its own table rather than a column so the number can
+/// be allocated and reserved independently of the shipment row, is unique
+/// across the whole platform, and survives cascade deletion. An UPDATE trigger
+/// (see migration) rejects any change to `number`.
+model TrackingNumber {
+  id         BigInt   @id @default(autoincrement())
+  companyId  Int      @default(1)
+  number     String   @unique
+  /// Normalised lookup form: uppercase, dashes stripped.
+  normalised String   @unique
+  prefix     String
+  year       Int
+  sequence   BigInt
+  checkDigit String?
+  shipmentId BigInt?  @unique
+  issuedAt   DateTime @default(now())
+
+  shipment Shipment? @relation(fields: [shipmentId], references: [id], onDelete: SetNull)
+
+  @@unique([prefix, year, sequence])
+  @@index([companyId, issuedAt])
+  @@map("tracking_numbers")
+}
+
+model ExternalTrackingNumber {
+  id          BigInt          @id @default(autoincrement())
+  shipmentId  BigInt
+  courierId   Int
+  awb         String
+  type        ExternalRefType @default(AWB)
+  isActive    Boolean         @default(true)
+  labelFileId BigInt?
+  rawResponse Json?
+  createdAt   DateTime        @default(now())
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  courier  Courier  @relation(fields: [courierId], references: [id])
+
+  /// The database-level backstop against duplicate bookings: even if inbound
+  /// and outbound idempotency both fail, a second AWB of the same type cannot
+  /// attach to the same shipment.
+  @@unique([shipmentId, courierId, type])
+  @@unique([courierId, awb])
+  @@index([awb])
+  @@map("external_tracking_numbers")
+}
+
+/// The frozen quote. Immutable once written — a rate card edited tomorrow
+/// cannot change what a shipment created today costs.
+model ChargeLine {
+  id            BigInt     @id @default(autoincrement())
+  shipmentId    BigInt
+  type          ChargeType
+  amountMinor   BigInt
+  currency      String     @default("LKR")
+  payer         Party
+  payee         Party
+  pricingRuleId BigInt?
+  description   String?
+  isReversal    Boolean    @default(false)
+  reversesId    BigInt?
+  createdAt     DateTime   @default(now())
+
+  shipment    Shipment     @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  pricingRule PricingRule? @relation(fields: [pricingRuleId], references: [id])
+
+  @@index([shipmentId, type])
+  @@map("charge_lines")
+}
+
+/// Normalised timeline. Append-only, partitioned monthly.
+model TrackingEvent {
+  id                BigInt         @id @default(autoincrement())
+  companyId         Int            @default(1)
+  shipmentId        BigInt
+  internalStatus    ShipmentStatus
+  rank              Int
+  description       String?
+  locationText      String?
+  cityId            Int?
+  latitude          Float?
+  longitude         Float?
+  occurredAt        DateTime
+  receivedAt        DateTime       @default(now())
+  source            EventSource
+  rawEventId        BigInt?
+  isCustomerVisible Boolean        @default(true)
+  /// Set when a later event supersedes this one (e.g. duplicate scan).
+  supersededAt      DateTime?
+  createdBy         BigInt?
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  city     City?    @relation(fields: [cityId], references: [id])
+
+  @@index([shipmentId, occurredAt])
+  @@index([companyId, occurredAt])
+  @@map("tracking_events")
+}
+
+/// Immutable audit and replay source. Every carrier payload lands here first,
+/// before mapping — so a carrier changing its vocabulary is diffable and every
+/// event can be re-processed after a mapping is added.
+model RawCarrierEvent {
+  id           BigInt          @id @default(autoincrement())
+  courierId    Int
+  shipmentId   BigInt?
+  awb          String?
+  payload      Json
+  contentHash  String
+  signatureOk  Boolean         @default(false)
+  source       EventSource
+  receivedAt   DateTime        @default(now())
+  processedAt  DateTime?
+  mapResult    String?
+  mappedStatus ShipmentStatus?
+  errorMessage String?
+  attempts     Int             @default(0)
+
+  courier  Courier   @relation(fields: [courierId], references: [id])
+  shipment Shipment? @relation(fields: [shipmentId], references: [id], onDelete: SetNull)
+
+  @@unique([courierId, contentHash])
+  @@index([shipmentId, receivedAt])
+  @@index([mapResult, processedAt])
+  @@map("raw_carrier_events")
+}
+
+model ShipmentLabel {
+  id            BigInt      @id @default(autoincrement())
+  shipmentId    BigInt
+  fileId        BigInt
+  format        LabelFormat @default(PDF_4X6)
+  version       Int         @default(1)
+  renderedAt    DateTime    @default(now())
+  printedCount  Int         @default(0)
+  lastPrintedAt DateTime?
+  lastPrintedBy BigInt?
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@unique([shipmentId, format, version])
+  @@index([shipmentId])
+  @@map("shipment_labels")
+}
+
+/// A waybill the carrier issued, as the carrier issued it.
+///
+/// Daraz Express prints its own waybill and will not accept a parcel carrying
+/// anything else: the barcode, the routing code and the layout are theirs, and
+/// re-typesetting any of it would produce a label their hub cannot act on. So
+/// the PDF is stored whole, one page per shipment, and every surface that
+/// prints it rasterises that page rather than rebuilding it.
+///
+/// What is extracted from the page is read-only knowledge — the waybill
+/// number, the routing code, whether it is COD — used to match the page to a
+/// shipment and to record the AWB that was previously typed in by hand. None
+/// of it is printed in place of what the carrier drew.
+model CarrierWaybill {
+  id          BigInt   @id @default(autoincrement())
+  shipmentId  BigInt   @unique
+  courierId   Int?
+  fileId      BigInt
+  /// The carrier's own waybill number, read off the page.
+  awb         String?
+  /// Daraz's hub routing code, e.g. "L-DGN-D2" — printed large on the page.
+  routingCode String?
+  isCod       Boolean?
+  /// Page geometry in PDF points, so a renderer can size it without opening it.
+  widthPt     Float?
+  heightPt    Float?
+  /// Everything the page says, kept for search and for re-matching later.
+  text        String?
+  /// What the carrier's own QR encodes, decoded off the rendered page rather
+  /// than rebuilt from the fields — the order they pack it in is theirs.
+  qrText      String?
+  /// The page read as fields, so printing never has to open the PDF again.
+  fields      Json?
+  /// The file the admin uploaded, before it was split into single pages.
+  sourceName  String?
+  sourcePage  Int?
+  uploadedBy  BigInt?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  courier  Courier? @relation(fields: [courierId], references: [id])
+
+  @@index([awb])
+  @@index([createdAt])
+  @@map("carrier_waybills")
+}
+
+model PickupRequest {
+  id             BigInt       @id @default(autoincrement())
+  companyId      Int          @default(1)
+  branchId       Int
+  courierId      Int
+  status         PickupStatus @default(REQUESTED)
+  windowFrom     DateTime
+  windowTo       DateTime
+  courierRef     String?
+  riderName      String?
+  riderPhone     String?
+  manifestFileId BigInt?
+  notes          String?
+  createdBy      BigInt?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  branch  Branch              @relation(fields: [branchId], references: [id])
+  courier Courier             @relation(fields: [courierId], references: [id])
+  items   PickupRequestItem[]
+
+  @@index([companyId, branchId, status])
+  @@map("pickup_requests")
+}
+
+model PickupRequestItem {
+  id              BigInt @id @default(autoincrement())
+  pickupRequestId BigInt
+  shipmentId      BigInt
+
+  pickupRequest PickupRequest @relation(fields: [pickupRequestId], references: [id], onDelete: Cascade)
+  shipment      Shipment      @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@unique([pickupRequestId, shipmentId])
+  @@map("pickup_request_items")
+}
+
+/// Work queue for manual carriers. Gives manual booking the same SLA visibility
+/// and metrics as an API integration.
+model ManualBookingTask {
+  id          BigInt     @id @default(autoincrement())
+  companyId   Int        @default(1)
+  shipmentId  BigInt
+  courierId   Int
+  status      TaskStatus @default(OPEN)
+  assignedTo  BigInt?
+  slaDueAt    DateTime?
+  completedAt DateTime?
+  completedBy BigInt?
+  notes       String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  courier  Courier  @relation(fields: [courierId], references: [id])
+
+  @@unique([shipmentId])
+  @@index([companyId, status, slaDueAt])
+  @@map("manual_booking_tasks")
+}
+
+model ReturnRequest {
+  id              BigInt       @id @default(autoincrement())
+  companyId       Int          @default(1)
+  shipmentId      BigInt
+  origin          ReturnOrigin
+  status          ReturnStatus @default(REQUESTED)
+  reasonCode      String?
+  reasonText      String?
+  requestedBy     BigInt?
+  requestedAt     DateTime     @default(now())
+  acceptedAt      DateTime?
+  receivedAt      DateTime?
+  receivedPhotoId BigInt?
+  feeChargedMinor BigInt       @default(0)
+  feeWaived       Boolean      @default(false)
+  feeWaivedBy     BigInt?
+  carrierAtFault  Boolean      @default(false)
+  claimReference  String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, status, requestedAt])
+  @@index([shipmentId])
+  @@map("return_requests")
+}
+
+/// A seller asking us to stop a parcel before it is collected. The seller
+/// never cancels a booked parcel outright: the carrier holds a waybill against
+/// it, so a person has to withdraw it there first. A partial unique index (see
+/// the migration) allows only one REQUESTED row per shipment.
+model CancellationRequest {
+  id           BigInt             @id @default(autoincrement())
+  companyId    Int                @default(1)
+  shipmentId   BigInt
+  status       CancellationStatus @default(REQUESTED)
+  reason       String
+  requestedBy  BigInt?
+  requestedAt  DateTime           @default(now())
+  decidedBy    BigInt?
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, status, requestedAt])
+  @@index([shipmentId])
+  @@map("cancellation_requests")
+}
+
+// ═══ MONEY ═════════════════════════════════════════════════════════════════
+
+model LedgerAccount {
+  id        BigInt            @id @default(autoincrement())
+  companyId Int               @default(1)
+  code      String
+  type      LedgerAccountType
+  ownerType String?
+  ownerId   BigInt?
+  currency  String            @default("LKR")
+  createdAt DateTime          @default(now())
+
+  debitEntries  LedgerEntry[] @relation("DebitAccount")
+  creditEntries LedgerEntry[] @relation("CreditAccount")
+
+  @@unique([companyId, code, ownerType, ownerId, currency])
+  @@index([ownerType, ownerId])
+  @@map("ledger_accounts")
+}
+
+/// Append-only double-entry ledger. Balances are queries over this table,
+/// never a mutable column. Nothing in the platform executes
+/// `UPDATE ... SET balance = balance + x`.
+model LedgerEntry {
+  id              BigInt   @id @default(autoincrement())
+  companyId       Int      @default(1)
+  /// Groups the two or more legs of one transaction.
+  transactionId   String
+  /// Position of this leg within its transaction. Together with transactionId
+  /// this is the natural key that makes a replayed posting a no-op.
+  legIndex        Int      @default(0)
+  debitAccountId  BigInt
+  creditAccountId BigInt
+  amountMinor     BigInt
+  currency        String   @default("LKR")
+  sourceType      String
+  sourceId        BigInt?
+  memo            String?
+  postedAt        DateTime @default(now())
+  createdBy       BigInt?
+
+  debitAccount  LedgerAccount @relation("DebitAccount", fields: [debitAccountId], references: [id])
+  creditAccount LedgerAccount @relation("CreditAccount", fields: [creditAccountId], references: [id])
+
+  @@unique([transactionId, legIndex])
+  @@index([companyId, postedAt])
+  @@index([sourceType, sourceId])
+  @@index([debitAccountId, postedAt])
+  @@index([creditAccountId, postedAt])
+  @@map("ledger_entries")
+}
+
+model CodTransaction {
+  id             BigInt    @id @default(autoincrement())
+  companyId      Int       @default(1)
+  shipmentId     BigInt    @unique
+  courierId      Int
+  sellerId       Int
+  expectedMinor  BigInt
+  collectedMinor BigInt    @default(0)
+  currency       String    @default("LKR")
+  status         CodStatus @default(PENDING)
+  collectedAt    DateTime?
+  remittanceId   BigInt?
+  remittedAt     DateTime?
+  settlementId   BigInt?
+  varianceMinor  BigInt    @default(0)
+  disputeNote    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  shipment   Shipment       @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  courier    Courier        @relation(fields: [courierId], references: [id])
+  remittance CodRemittance? @relation(fields: [remittanceId], references: [id])
+  settlement Settlement?    @relation(fields: [settlementId], references: [id])
+
+  @@index([companyId, status, collectedAt])
+  @@index([courierId, status])
+  @@index([sellerId, status])
+  @@map("cod_transactions")
+}
+
+model CodRemittance {
+  id             BigInt           @id @default(autoincrement())
+  companyId      Int              @default(1)
+  courierId      Int
+  reference      String
+  receivedMinor  BigInt
+  currency       String           @default("LKR")
+  receivedAt     DateTime
+  fileId         BigInt?
+  status         RemittanceStatus @default(IMPORTED)
+  matchedCount   Int              @default(0)
+  unmatchedCount Int              @default(0)
+  varianceMinor  BigInt           @default(0)
+  importedBy     BigInt?
+  reconciledBy   BigInt?
+  reconciledAt   DateTime?
+  createdAt      DateTime         @default(now())
+
+  courier      Courier          @relation(fields: [courierId], references: [id])
+  transactions CodTransaction[]
+
+  @@unique([courierId, reference])
+  @@index([companyId, status, receivedAt])
+  @@map("cod_remittances")
+}
+
+/// What we have actually paid a delivery company.
+///
+/// Freight was being credited to CARRIER_PAYABLE on every parcel and nothing
+/// ever debited it back, so the liability only ever grew and "what do we owe
+/// DEX" had no answer the books agreed with. This is the missing half: one
+/// row per payment, one ledger transaction per row, and a reference that
+/// cannot be entered twice.
+/// A branch as the carrier knows it.
+///
+/// From a delivery company's point of view LEOEX is one shipper with many
+/// collection points, so every branch we pick up from has to exist on their
+/// side before a parcel can name it. This is the record of that: the code we
+/// send, whether they have accepted it, and the address id *they* resolved our
+/// free-text address to — which is the value their API wants back on the next
+/// call, and which we cannot invent.
+model CarrierWarehouse {
+  id               BigInt    @id @default(autoincrement())
+  companyId        Int       @default(1)
+  courierId        Int
+  branchId         Int
+  /// Globally unique across LEOEX — a branch's own `code` is only unique per
+  /// seller, and the carrier has one namespace for all of them.
+  externalCode     String
+  name             String
+  /// The carrier's own address id, returned when they convert our address.
+  carrierAddressId String?
+  type             String    @default("NORMAL")
+  syncedAt         DateTime?
+  lastError        String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  courier Courier @relation(fields: [courierId], references: [id], onDelete: Cascade)
+  branch  Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([courierId, branchId])
+  @@unique([courierId, externalCode])
+  @@index([companyId, courierId, syncedAt])
+  @@map("carrier_warehouses")
+}
+
+model CarrierPayment {
+  id           BigInt               @id @default(autoincrement())
+  companyId    Int                  @default(1)
+  courierId    Int
+  /// The carrier's own invoice or remittance reference. Unique per carrier, so
+  /// paying the same bill twice is refused rather than merely noticed.
+  reference    String
+  periodFrom   DateTime?
+  periodTo     DateTime?
+  amountMinor  BigInt
+  currency     String               @default("LKR")
+  method       CarrierPaymentMethod @default(BANK_TRANSFER)
+  /// Set when the payment was netted against COD the carrier was holding,
+  /// which clears the receivable instead of moving cash.
+  remittanceId BigInt?
+  note         String?
+  paidAt       DateTime
+  createdBy    BigInt?
+  createdAt    DateTime             @default(now())
+
+  courier Courier @relation(fields: [courierId], references: [id])
+
+  @@unique([courierId, reference])
+  @@index([companyId, paidAt])
+  @@index([courierId, paidAt])
+  @@map("carrier_payments")
+}
+
+model Settlement {
+  id                BigInt           @id @default(autoincrement())
+  companyId         Int              @default(1)
+  sellerId          Int
+  cycle             SettlementCycle
+  periodFrom        DateTime
+  periodTo          DateTime
+  currency          String           @default("LKR")
+  grossMinor        BigInt           @default(0)
+  deductionsMinor   BigInt           @default(0)
+  adjustmentsMinor  BigInt           @default(0)
+  carryForwardMinor BigInt           @default(0)
+  netMinor          BigInt           @default(0)
+  status            SettlementStatus @default(DRAFT)
+  approvedBy        BigInt?
+  approvedAt        DateTime?
+  paidAt            DateTime?
+  paymentReference  String?
+  statementFileId   BigInt?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  seller          Seller           @relation(fields: [sellerId], references: [id])
+  items           SettlementItem[]
+  codTransactions CodTransaction[]
+  adjustments     Adjustment[]
+
+  /// Unique only among live statements — see migration 20260921120000 (partial index).
+  @@index([sellerId, periodFrom, periodTo])
+  @@index([companyId, status, periodTo])
+  @@map("settlements")
+}
+
+model SettlementItem {
+  id           BigInt  @id @default(autoincrement())
+  settlementId BigInt
+  shipmentId   BigInt?
+  type         String
+  amountMinor  BigInt
+  currency     String  @default("LKR")
+  description  String?
+
+  settlement Settlement @relation(fields: [settlementId], references: [id], onDelete: Cascade)
+  shipment   Shipment?  @relation(fields: [shipmentId], references: [id])
+
+  @@index([settlementId, type])
+  @@index([shipmentId])
+  @@map("settlement_items")
+}
+
+model Adjustment {
+  id           BigInt              @id @default(autoincrement())
+  companyId    Int                 @default(1)
+  sellerId     Int
+  settlementId BigInt?
+  amountMinor  BigInt
+  currency     String              @default("LKR")
+  direction    AdjustmentDirection
+  reasonCode   String
+  note         String?
+  requestedBy  BigInt?
+  approvedBy   BigInt?
+  approvedAt   DateTime?
+  createdAt    DateTime            @default(now())
+
+  seller     Seller      @relation(fields: [sellerId], references: [id])
+  settlement Settlement? @relation(fields: [settlementId], references: [id])
+
+  @@index([companyId, sellerId, createdAt])
+  @@map("adjustments")
+}
+
+/// A payment a seller says they have sent us, with the slip to prove it.
+///
+/// Sellers who owe the platform (counter cash, return fees, a carried-forward
+/// debt) used to have no way to pay except handing cash to someone who then
+/// typed it in. This is the seller's half: they pay by bank transfer or
+/// deposit, upload the slip or PDF, and the row waits here. Nothing reaches
+/// the balance or the ledger until a person with `adjustment.approve` has
+/// looked at the slip — approving writes the same SELLER_REMITTANCE
+/// adjustment "record cash" does (see `settlement/collections.ts`), so a
+/// top-up and a cash collection are one kind of money in every report.
+model SellerTopup {
+  id            BigInt      @id @default(autoincrement())
+  companyId     Int         @default(1)
+  sellerId      Int
+  /// What the seller says they paid.
+  amountMinor   BigInt
+  currency      String      @default("LKR")
+  /// One of COLLECTION_METHODS.
+  method        String
+  /// Bank reference / slip number as typed by the seller.
+  reference     String?
+  paidOn        DateTime
+  note          String?
+  fileId        BigInt
+  status        TopupStatus @default(PENDING)
+  submittedBy   BigInt?
+  reviewedBy    BigInt?
+  reviewedAt    DateTime?
+  /// What was actually received — may differ from the claim on a short transfer.
+  approvedMinor BigInt?
+  rejectReason  String?
+  /// The SELLER_REMITTANCE adjustment an approval wrote.
+  adjustmentId  BigInt?     @unique
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  seller Seller @relation(fields: [sellerId], references: [id])
+
+  @@index([companyId, status, createdAt])
+  @@index([sellerId, createdAt])
+  @@map("seller_topups")
+}
+
+// ═══ PLATFORM SERVICES ═════════════════════════════════════════════════════
+
+model NotificationTemplate {
+  id        BigInt              @id @default(autoincrement())
+  companyId Int                 @default(1)
+  event     String
+  channel   NotificationChannel
+  locale    String              @default("en")
+  subject   String?
+  body      String
+  /// Declared variables, validated at save time so a template referencing a
+  /// missing variable cannot be published.
+  variables Json?
+  version   Int                 @default(1)
+  isActive  Boolean             @default(true)
+  updatedBy BigInt?
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  @@unique([companyId, event, channel, locale, version])
+  @@index([companyId, event, isActive])
+  @@map("notification_templates")
+}
+
+model NotificationRule {
+  id                BigInt              @id @default(autoincrement())
+  companyId         Int                 @default(1)
+  event             String
+  audience          String
+  channel           NotificationChannel
+  isEnabled         Boolean             @default(true)
+  throttleSeconds   Int                 @default(0)
+  respectQuietHours Boolean             @default(true)
+  updatedBy         BigInt?
+  updatedAt         DateTime            @updatedAt
+
+  @@unique([companyId, event, audience, channel])
+  @@map("notification_rules")
+}
+
+model Notification {
+  id           BigInt              @id @default(autoincrement())
+  companyId    Int                 @default(1)
+  userId       BigInt?
+  recipientId  BigInt?
+  event        String
+  channel      NotificationChannel
+  target       String?
+  subject      String?
+  body         String?
+  payload      Json?
+  status       NotificationStatus  @default(QUEUED)
+  providerRef  String?
+  costMinor    BigInt?
+  segments     Int?
+  errorMessage String?
+  sentAt       DateTime?
+  readAt       DateTime?
+  createdAt    DateTime            @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@index([recipientId, createdAt])
+  @@index([companyId, event, createdAt])
+  @@map("notifications")
+}
+
+/// Outbox for the WhatsApp notification service on webchat.lk.
+///
+/// A status change writes a row here inside the same transaction that moves the
+/// parcel, so the HTTP call never blocks a request or a database transaction and
+/// a rolled-back status change can never notify anybody. A worker drains the
+/// rows with backoff.
+///
+/// Every status change gets a row, including the ones we deliberately do not
+/// announce (recorded immediately as SKIPPED). That makes the table a complete
+/// account of what the bridge did with each change — and it is what lets the
+/// reconciliation sweep tell "nobody told the bridge" apart from "the bridge
+/// decided not to send".
+model WhatsAppDispatch {
+  id             BigInt                 @id @default(autoincrement())
+  companyId      Int                    @default(1)
+  shipmentId     BigInt
+  /// Our own status that triggered this dispatch.
+  internalStatus ShipmentStatus
+  /// The service's vocabulary — one of its twelve values. Null when our status
+  /// has no counterpart, which is why the row is SKIPPED.
+  serviceStatus  String?
+  /// Denormalised: the service identifies a delivery by this and nothing else,
+  /// and a dispatch must stay readable after the parcel is archived.
+  trackingNumber String
+  status         WhatsAppDispatchStatus @default(QUEUED)
+  attempts       Int                    @default(0)
+  nextAttemptAt  DateTime               @default(now())
+  /// The service's own id for the message it queued.
+  messageId      String?
+  /// Why the service skipped it, in its words.
+  skipReason     String?
+  errorMessage   String?
+  /// When the status actually changed, which is what the message is about.
+  occurredAt     DateTime               @default(now())
+  sentAt         DateTime?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([shipmentId, id])
+  @@map("whatsapp_dispatches")
+}
+
+model DeviceToken {
+  id         BigInt   @id @default(autoincrement())
+  userId     BigInt
+  /// Separate rows per app so a customer device never receives seller pushes.
+  app        String
+  platform   String
+  token      String   @unique
+  isActive   Boolean  @default(true)
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, app, isActive])
+  @@map("device_tokens")
+}
+
+model FileObject {
+  id         BigInt    @id @default(autoincrement())
+  companyId  Int       @default(1)
+  bucket     String
+  objectKey  String    @unique
+  filename   String
+  mime       String
+  sizeBytes  Int
+  checksum   String?
+  ownerType  String?
+  ownerId    BigInt?
+  isPublic   Boolean   @default(false)
+  scannedAt  DateTime?
+  scanResult String?
+  uploadedBy BigInt?
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime?
+
+  @@index([ownerType, ownerId])
+  @@index([companyId, createdAt])
+  @@map("files")
+}
+
+model SystemSetting {
+  id          BigInt   @id @default(autoincrement())
+  companyId   Int      @default(1)
+  key         String
+  value       Json
+  valueType   String   @default("string")
+  /// Secret settings are redacted in every API response and in the audit log.
+  isSecret    Boolean  @default(false)
+  description String?
+  updatedBy   BigInt?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  @@unique([companyId, key])
+  @@map("system_settings")
+}
+
+/// Append-only. Written by an ORM middleware rather than by hand at each call
+/// site, so coverage is structural rather than dependent on discipline.
+model AuditLog {
+  id          BigInt   @id @default(autoincrement())
+  companyId   Int      @default(1)
+  actorUserId BigInt?
+  actorRole   String?
+  actorType   String   @default("USER")
+  entityType  String
+  entityId    String?
+  action      String
+  oldValue    Json?
+  newValue    Json?
+  /// Flags configuration, credential, pricing, settlement and permission
+  /// changes for the dedicated Super Admin feed.
+  isSensitive Boolean  @default(false)
+  ip          String?
+  userAgent   String?
+  traceId     String?
+  at          DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([companyId, entityType, entityId, at])
+  @@index([actorUserId, at])
+  @@index([companyId, isSensitive, at])
+  @@index([at])
+  @@map("audit_logs")
+}
+
+/// Inbound idempotency. A repeat with the same key returns the original
+/// response; a repeat with the same key and a different body returns 409.
+model IdempotencyKey {
+  id               BigInt            @id @default(autoincrement())
+  key              String
+  userId           BigInt?
+  endpoint         String
+  requestHash      String
+  status           IdempotencyStatus @default(IN_PROGRESS)
+  responseStatus   Int?
+  responseSnapshot Json?
+  lockedAt         DateTime          @default(now())
+  completedAt      DateTime?
+  expiresAt        DateTime
+
+  @@unique([key, endpoint])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+/// Support desk. Raised by sellers, customers or staff, and optionally tied to
+/// a shipment so the agent sees the parcel without hunting for it.
+model SupportTicket {
+  id               BigInt         @id @default(autoincrement())
+  companyId        Int            @default(1)
+  reference        String         @unique
+  category         TicketCategory
+  priority         TicketPriority @default(NORMAL)
+  status           TicketStatus   @default(OPEN)
+  subject          String
+  body             String
+  /// Who raised it. Any of these may be null — a recipient with no account can
+  /// still raise an issue against a tracking number.
+  sellerId         Int?
+  recipientId      BigInt?
+  raisedByUserId   BigInt?
+  contactName      String?
+  contactPhone     String?
+  contactEmail     String?
+  shipmentId       BigInt?
+  assignedToUserId BigInt?
+  resolvedAt       DateTime?
+  resolutionNote   String?
+  firstResponseAt  DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  messages TicketMessage[]
+
+  @@index([companyId, status, priority, createdAt])
+  @@index([sellerId, status])
+  @@index([shipmentId])
+  @@index([assignedToUserId, status])
+  @@map("support_tickets")
+}
+
+model TicketMessage {
+  id           BigInt   @id @default(autoincrement())
+  ticketId     BigInt
+  authorUserId BigInt?
+  authorName   String
+  /// Internal notes are never shown to the person who raised the ticket.
+  isInternal   Boolean  @default(false)
+  body         String
+  createdAt    DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+  @@map("ticket_messages")
+}
+
+/// Per-admin dashboard layout. Kept out of system_settings because it is a
+/// personal preference, not platform configuration.
+model DashboardPreference {
+  id        BigInt   @id @default(autoincrement())
+  userId    BigInt   @unique
+  widgets   Json
+  dateRange String   @default("30d")
+  updatedAt DateTime @updatedAt
+
+  @@map("dashboard_preferences")
+}
+
+enum OrderDraftStatus {
+  OPEN
+  CONVERTED
+  DISCARDED
+}
+
+/// A booking that could not be priced, kept exactly as it was typed.
+///
+/// The common case is a delivery city nobody has mapped to a zone yet: the
+/// quote finds no carrier, and before this table the booking died with an
+/// error message and took every keystroke with it. The customer is standing at
+/// the counter — asking them to recite the address a second time, or losing it
+/// because they have already left, is the worst outcome the counter has.
+///
+/// So the payload is stored verbatim, the counter gets a pending reference to
+/// hand over, and platform staff finish the job from the review queue once the
+/// city is mapped. Nothing here is a shipment: no tracking number is issued and
+/// no money moves until an admin converts it.
+model OrderDraft {
+  id                      BigInt           @id @default(autoincrement())
+  companyId               Int              @default(1)
+  sellerId                Int
+  branchId                Int?
+  status                  OrderDraftStatus @default(OPEN)
+  /// The machine code the quote failed with — CITY_NOT_FOUND,
+  /// SERVICE_UNAVAILABLE_FOR_ROUTE, NO_PRICING_PLAN and the like.
+  reasonCode              String
+  reason                  String
+  /// The create-order body as received, minor amounts as strings. Replayed
+  /// through the ordinary booking path on conversion, so a draft can never
+  /// take a shortcut past pricing or serviceability.
+  payload                 Json
+  /// Denormalised for the queue list and its search box.
+  recipientName           String
+  recipientPhone          String
+  cityLabel               String?
+  destCityId              Int?
+  weightGrams             Int
+  codAmountMinor          BigInt           @default(0)
+  createdBy               BigInt?
+  resolvedBy              BigInt?
+  resolvedAt              DateTime?
+  resolutionNote          String?
+  convertedOrderId        BigInt?
+  convertedTrackingNumber String?
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
+
+  seller Seller  @relation(fields: [sellerId], references: [id])
+  branch Branch? @relation(fields: [branchId], references: [id])
+  city   City?   @relation(fields: [destCityId], references: [id])
+
+  @@index([companyId, status, createdAt])
+  @@index([companyId, sellerId, createdAt])
+  @@index([companyId, destCityId, status])
+  @@map("order_drafts")
+}

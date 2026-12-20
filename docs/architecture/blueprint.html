@@ -1,0 +1,2129 @@
+<title>AVC Dispatch Blueprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+
+<style>
+/* ── tokens ───────────────────────────────────────────────── */
+:root{
+  --paper:#F1F2EE; --surface:#FBFBF8; --surface-2:#E6E8E1; --surface-3:#DCDFD6;
+  --ink:#171A16; --ink-2:#3D4339; --ink-3:#6C7365;
+  --rule:#D3D6CB; --rule-hard:#B9BEB0;
+  --pine:#0E5744; --pine-ink:#0B4436; --pine-soft:#DCEAE3;
+  --amber:#8F6A08; --amber-soft:#F1E6C6;
+  --rust:#8E3620; --rust-soft:#F0DDD6;
+  --shadow:0 1px 2px rgba(23,26,22,.05), 0 8px 24px -16px rgba(23,26,22,.28);
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0F120F; --surface:#161A15; --surface-2:#1E2320; --surface-3:#262C27;
+    --ink:#E7EAE1; --ink-2:#B6BCAE; --ink-3:#848C7E;
+    --rule:#2B312A; --rule-hard:#3B423A;
+    --pine:#63C3A4; --pine-ink:#8AD6BC; --pine-soft:#12312A;
+    --amber:#D6AC4C; --amber-soft:#332A14;
+    --rust:#DB8A70; --rust-soft:#33201A;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0F120F; --surface:#161A15; --surface-2:#1E2320; --surface-3:#262C27;
+  --ink:#E7EAE1; --ink-2:#B6BCAE; --ink-3:#848C7E;
+  --rule:#2B312A; --rule-hard:#3B423A;
+  --pine:#63C3A4; --pine-ink:#8AD6BC; --pine-soft:#12312A;
+  --amber:#D6AC4C; --amber-soft:#332A14;
+  --rust:#DB8A70; --rust-soft:#33201A;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+}
+
+*{box-sizing:border-box}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:var(--serif); font-size:16.5px; line-height:1.62;
+  -webkit-font-smoothing:antialiased; margin:0;
+}
+::selection{background:var(--pine-soft); color:var(--ink)}
+a{color:var(--pine); text-underline-offset:.18em; text-decoration-thickness:1px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--pine); outline-offset:3px; border-radius:2px}
+
+/* ── shell ────────────────────────────────────────────────── */
+.shell{display:grid; grid-template-columns:266px minmax(0,1fr); gap:0; max-width:1500px; margin:0 auto}
+.rail{
+  position:sticky; top:0; align-self:start; height:100vh; overflow-y:auto;
+  border-right:1px solid var(--rule); padding:26px 18px 48px 26px;
+  background:var(--paper);
+}
+.rail-brand{display:flex; align-items:baseline; gap:9px; margin-bottom:4px}
+.rail-brand b{font-family:var(--sans); font-weight:800; font-size:15px; letter-spacing:-.01em}
+.rail-brand span{font-family:var(--mono); font-size:10px; color:var(--ink-3); letter-spacing:.06em}
+.rail-sub{font-family:var(--mono); font-size:10.5px; line-height:1.5; color:var(--ink-3); margin:0 0 22px; letter-spacing:.02em}
+.rail nav{display:flex; flex-direction:column; gap:2px}
+.rail .part{
+  font-family:var(--mono); font-size:9.5px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--ink-3); margin:20px 0 7px; padding-left:2px;
+  border-top:1px solid var(--rule); padding-top:13px;
+}
+.rail .part:first-of-type{border-top:0; margin-top:6px; padding-top:0}
+.rail nav a{
+  display:grid; grid-template-columns:22px 1fr; gap:8px; align-items:baseline;
+  font-family:var(--sans); font-size:12.7px; line-height:1.35; font-weight:500;
+  color:var(--ink-2); text-decoration:none; padding:5px 8px 5px 4px; border-radius:4px;
+}
+.rail nav a i{font-family:var(--mono); font-style:normal; font-size:10px; color:var(--ink-3); font-weight:500}
+.rail nav a:hover{background:var(--surface-2); color:var(--ink)}
+.rail nav a.on{background:var(--pine-soft); color:var(--pine-ink); font-weight:600}
+.rail nav a.on i{color:var(--pine)}
+.themer{
+  margin-top:26px; padding-top:14px; border-top:1px solid var(--rule);
+  font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase;
+  background:none; border-left:0;border-right:0;border-bottom:0; color:var(--ink-3); cursor:pointer; padding-left:4px;
+}
+.themer:hover{color:var(--ink)}
+
+main{padding:0 clamp(20px,4vw,62px) 140px; min-width:0}
+.wrap{max-width:860px}
+
+/* ── masthead ─────────────────────────────────────────────── */
+.mast{padding:64px 0 40px; border-bottom:2px solid var(--ink); max-width:860px}
+.mast .kicker{
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.19em; text-transform:uppercase;
+  color:var(--pine); margin:0 0 20px;
+}
+.mast h1{
+  font-family:var(--sans); font-weight:800; letter-spacing:-.032em; line-height:.98;
+  font-size:clamp(38px,6.4vw,68px); margin:0 0 20px; text-wrap:balance;
+}
+.mast .lede{font-size:19px; line-height:1.5; color:var(--ink-2); max-width:60ch; margin:0}
+.mast .meta{
+  display:flex; flex-wrap:wrap; gap:0 30px; margin-top:34px;
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.05em; color:var(--ink-3);
+}
+.mast .meta b{display:block; color:var(--ink); font-weight:500; font-size:11.5px; margin-top:3px}
+
+/* ── waybill hero strip ───────────────────────────────────── */
+.waybill{
+  margin:34px 0 0; max-width:860px; background:var(--surface); border:1px solid var(--rule-hard);
+  border-radius:3px; box-shadow:var(--shadow); overflow:hidden;
+}
+.waybill-top{
+  display:flex; justify-content:space-between; align-items:center; gap:16px;
+  padding:11px 18px; background:var(--ink); color:var(--paper);
+  font-family:var(--mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase;
+}
+.waybill-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.wb-cell{padding:15px 18px; border-right:1px solid var(--rule); border-top:1px solid var(--rule)}
+.wb-cell:last-child{border-right:0}
+.wb-cell .lbl{font-family:var(--mono); font-size:9px; letter-spacing:.13em; text-transform:uppercase; color:var(--ink-3)}
+.wb-cell .val{font-family:var(--mono); font-size:15px; font-weight:600; margin-top:5px; letter-spacing:-.01em}
+.wb-cell .val.dim{color:var(--ink-3); font-weight:400; font-size:13px}
+.barcode{display:flex; gap:1.5px; align-items:flex-end; height:34px; margin-top:8px}
+.barcode i{display:block; width:2px; background:var(--ink); height:100%}
+
+/* ── sections ─────────────────────────────────────────────── */
+section{padding-top:78px; scroll-margin-top:0}
+.sec-head{max-width:860px; margin-bottom:26px}
+.sec-head .eyebrow{
+  font-family:var(--mono); font-size:10px; letter-spacing:.17em; text-transform:uppercase;
+  color:var(--ink-3); display:flex; align-items:center; gap:11px; margin-bottom:13px;
+}
+.sec-head .eyebrow::after{content:""; flex:1; height:1px; background:var(--rule)}
+.sec-head .eyebrow b{color:var(--pine); font-weight:600}
+h2{
+  font-family:var(--sans); font-weight:700; letter-spacing:-.028em; line-height:1.04;
+  font-size:clamp(27px,3.6vw,38px); margin:0 0 12px; text-wrap:balance;
+}
+h3{
+  font-family:var(--sans); font-weight:700; letter-spacing:-.012em; font-size:19px;
+  margin:44px 0 12px; text-wrap:balance;
+}
+h4{
+  font-family:var(--mono); font-weight:600; font-size:11px; letter-spacing:.13em; text-transform:uppercase;
+  color:var(--ink-3); margin:30px 0 10px;
+}
+p{margin:0 0 15px; max-width:68ch}
+.sec-head p{color:var(--ink-2); font-size:17px}
+ul,ol{margin:0 0 15px; padding-left:20px; max-width:68ch}
+li{margin-bottom:6px}
+li::marker{color:var(--ink-3)}
+strong{font-weight:600}
+code{
+  font-family:var(--mono); font-size:.855em; background:var(--surface-2);
+  padding:1.5px 5px; border-radius:3px; color:var(--pine-ink); white-space:nowrap;
+}
+:root[data-theme="dark"] code, :root:not([data-theme="light"]) code{color:var(--pine)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) code{color:var(--pine-ink)}}
+
+/* ── components ───────────────────────────────────────────── */
+.scroller{overflow-x:auto; max-width:100%; margin:0 0 18px; border:1px solid var(--rule); border-radius:3px; background:var(--surface)}
+table{border-collapse:collapse; width:100%; font-family:var(--sans); font-size:13px; min-width:520px}
+th,td{text-align:left; padding:9px 13px; border-bottom:1px solid var(--rule); vertical-align:top}
+thead th{
+  font-family:var(--mono); font-size:9.5px; letter-spacing:.11em; text-transform:uppercase;
+  color:var(--ink-3); font-weight:500; background:var(--surface-2); white-space:nowrap;
+  position:sticky; top:0;
+}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--surface-2)}
+td.mono,th.mono,.num{font-family:var(--mono); font-variant-numeric:tabular-nums; font-size:12px}
+td.k{font-family:var(--mono); font-size:12px; font-weight:500; white-space:nowrap; color:var(--ink)}
+.center{text-align:center}
+.y{color:var(--pine); font-weight:700}
+.n{color:var(--ink-3)}
+.p{color:var(--amber); font-weight:700}
+
+.callout{
+  border-left:3px solid var(--pine); background:var(--surface); padding:15px 18px;
+  margin:22px 0; max-width:860px; border-radius:0 3px 3px 0;
+}
+.callout.warn{border-left-color:var(--amber)}
+.callout.crit{border-left-color:var(--rust)}
+.callout h5{
+  font-family:var(--mono); font-size:10px; letter-spacing:.13em; text-transform:uppercase;
+  margin:0 0 7px; color:var(--pine);
+}
+.callout.warn h5{color:var(--amber)} .callout.crit h5{color:var(--rust)}
+.callout p:last-child{margin-bottom:0}
+
+.chip{
+  display:inline-block; font-family:var(--mono); font-size:10px; letter-spacing:.05em;
+  padding:2.5px 7px; border-radius:3px; background:var(--surface-2); color:var(--ink-2);
+  border:1px solid var(--rule); white-space:nowrap;
+}
+.chip.go{background:var(--pine-soft); color:var(--pine-ink); border-color:transparent}
+:root[data-theme="dark"] .chip.go,:root:not([data-theme="light"]) .chip.go{color:var(--pine)}
+.chip.warn{background:var(--amber-soft); color:var(--amber); border-color:transparent}
+.chip.bad{background:var(--rust-soft); color:var(--rust); border-color:transparent}
+.chips{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 16px; max-width:860px}
+
+.flow{display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:0 0 18px; max-width:860px}
+.flow .node{
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.03em; padding:6px 10px;
+  background:var(--surface); border:1px solid var(--rule-hard); border-radius:3px; white-space:nowrap;
+}
+.flow .node.hi{background:var(--pine); color:#fff; border-color:var(--pine)}
+:root[data-theme="dark"] .flow .node.hi,:root:not([data-theme="light"]) .flow .node.hi{color:#0F120F}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]) .flow .node.hi{color:#fff}}
+.flow .node.bad{background:var(--rust-soft); color:var(--rust); border-color:var(--rust)}
+.flow .arw{font-family:var(--mono); color:var(--ink-3); font-size:11px}
+
+.grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(255px,1fr)); gap:14px; margin:0 0 18px; max-width:1080px}
+.grid3{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin:0 0 18px; max-width:1080px}
+.card{
+  background:var(--surface); border:1px solid var(--rule); border-radius:3px; padding:15px 17px;
+}
+.card h5{
+  font-family:var(--sans); font-size:14px; font-weight:700; margin:0 0 8px; letter-spacing:-.01em;
+}
+.card .tag{
+  font-family:var(--mono); font-size:9px; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--ink-3); display:block; margin-bottom:7px;
+}
+.card p,.card ul{font-size:14px; margin-bottom:0; max-width:none}
+.card ul{padding-left:17px}
+.card li{margin-bottom:4px}
+
+.stack{border:1px solid var(--rule); border-radius:3px; overflow:hidden; margin:0 0 18px; max-width:860px; background:var(--surface)}
+.layer{display:grid; grid-template-columns:118px minmax(0,1fr); gap:0; border-bottom:1px solid var(--rule)}
+.layer:last-child{border-bottom:0}
+.layer .ly{
+  font-family:var(--mono); font-size:9.5px; letter-spacing:.11em; text-transform:uppercase; color:var(--ink-3);
+  padding:13px 12px; background:var(--surface-2); border-right:1px solid var(--rule);
+}
+.layer .lb{padding:12px 14px; display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+
+.tbl-def{margin:0 0 20px; max-width:860px}
+.tbl-def dt{
+  font-family:var(--mono); font-size:12.5px; font-weight:600; color:var(--pine-ink);
+  margin-top:14px; letter-spacing:-.01em;
+}
+:root[data-theme="dark"] .tbl-def dt,:root:not([data-theme="light"]) .tbl-def dt{color:var(--pine)}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]) .tbl-def dt{color:var(--pine-ink)}}
+.tbl-def dd{margin:3px 0 0; font-size:14.5px; color:var(--ink-2)}
+.tbl-def dd em{font-family:var(--mono); font-style:normal; font-size:12px; color:var(--ink-3)}
+
+pre{
+  font-family:var(--mono); font-size:12px; line-height:1.65; background:var(--surface);
+  border:1px solid var(--rule); border-radius:3px; padding:15px 17px; overflow-x:auto;
+  margin:0 0 18px; max-width:860px; color:var(--ink-2);
+}
+pre b{color:var(--ink); font-weight:600}
+pre .c{color:var(--ink-3)}
+pre .g{color:var(--pine)}
+
+.ep{max-width:860px; margin:0 0 18px; border:1px solid var(--rule); border-radius:3px; overflow:hidden; background:var(--surface)}
+.ep-row{display:grid; grid-template-columns:62px minmax(0,1fr); gap:0; border-bottom:1px solid var(--rule); align-items:baseline}
+.ep-row:last-child{border-bottom:0}
+.ep-row .m{
+  font-family:var(--mono); font-size:9.5px; font-weight:600; letter-spacing:.06em; padding:8px 10px;
+  text-align:right; color:var(--ink-3);
+}
+.ep-row .m.get{color:var(--pine)} .ep-row .m.post{color:var(--amber)} .ep-row .m.del{color:var(--rust)}
+.ep-row .u{padding:8px 13px 8px 4px; font-family:var(--mono); font-size:12px}
+.ep-row .u small{font-family:var(--sans); font-size:12px; color:var(--ink-3); margin-left:9px; letter-spacing:0}
+.ep-grp{
+  font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase;
+  padding:9px 13px; background:var(--surface-2); color:var(--ink-3); border-bottom:1px solid var(--rule);
+}
+
+.timeline{max-width:860px; margin:0 0 18px; border-left:2px solid var(--rule); padding-left:0}
+.ph{position:relative; padding:0 0 26px 26px}
+.ph::before{
+  content:""; position:absolute; left:-6px; top:6px; width:10px; height:10px; border-radius:50%;
+  background:var(--pine); border:2px solid var(--paper);
+}
+.ph .ph-h{display:flex; flex-wrap:wrap; align-items:baseline; gap:11px; margin-bottom:5px}
+.ph .ph-h b{font-family:var(--sans); font-size:16px; font-weight:700; letter-spacing:-.01em}
+.ph .ph-h span{font-family:var(--mono); font-size:10px; letter-spacing:.08em; color:var(--ink-3); text-transform:uppercase}
+.ph p{font-size:14.5px; color:var(--ink-2); margin-bottom:8px}
+
+.risk{border:1px solid var(--rule); border-radius:3px; overflow:hidden; margin:0 0 18px; max-width:1080px}
+.risk-row{display:grid; grid-template-columns:6px minmax(0,1fr); background:var(--surface); border-bottom:1px solid var(--rule)}
+.risk-row:last-child{border-bottom:0}
+.risk-row .sev{background:var(--amber)}
+.risk-row.hi .sev{background:var(--rust)}
+.risk-row.lo .sev{background:var(--rule-hard)}
+.risk-row .body{padding:13px 16px}
+.risk-row .body b{font-family:var(--sans); font-size:14px; display:block; margin-bottom:4px}
+.risk-row .body p{font-size:13.5px; margin:0; color:var(--ink-2); max-width:none}
+.risk-row .body p.fix{margin-top:6px; color:var(--ink)}
+.risk-row .body p.fix::before{content:"MITIGATION  "; font-family:var(--mono); font-size:9px; letter-spacing:.12em; color:var(--ink-3)}
+
+.foot{margin-top:96px; padding-top:22px; border-top:2px solid var(--ink); max-width:860px;
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.05em; color:var(--ink-3); line-height:1.8}
+
+@media (max-width:1080px){
+  .shell{grid-template-columns:1fr}
+  .rail{position:static; height:auto; border-right:0; border-bottom:1px solid var(--rule); padding:20px 22px}
+  .rail nav{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1px 12px}
+  .rail .part{grid-column:1/-1}
+  main{padding-top:8px}
+  .mast{padding-top:36px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important; scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+
+<div class="shell">
+<aside class="rail">
+  <div class="rail-brand"><b>AVC DISPATCH</b><span>v1.0</span></div>
+  <p class="rail-sub">Architecture blueprint<br>Multi-carrier delivery aggregation<br>&amp; reseller platform</p>
+  <nav id="toc">
+    <div class="part">I — Foundation</div>
+    <a href="#s01"><i>01</i><span>Platform overview</span></a>
+    <a href="#s02"><i>02</i><span>Business workflow</span></a>
+    <a href="#s03"><i>03</i><span>Roles &amp; permissions</span></a>
+    <div class="part">II — Surfaces</div>
+    <a href="#s04"><i>04</i><span>Seller app</span></a>
+    <a href="#s05"><i>05</i><span>Customer app</span></a>
+    <a href="#s06"><i>06</i><span>Super admin</span></a>
+    <a href="#s07"><i>07</i><span>Limited admin</span></a>
+    <a href="#s08"><i>08</i><span>Screen inventory</span></a>
+    <div class="part">III — Engines</div>
+    <a href="#s09"><i>09</i><span>Courier integration</span></a>
+    <a href="#s10"><i>10</i><span>Tracking engine</span></a>
+    <a href="#s11"><i>11</i><span>Status mapping</span></a>
+    <a href="#s12"><i>12</i><span>Pricing &amp; margin</span></a>
+    <a href="#s13"><i>13</i><span>COD &amp; settlement</span></a>
+    <a href="#s14"><i>14</i><span>Returns</span></a>
+    <div class="part">IV — Platform</div>
+    <a href="#s15"><i>15</i><span>API architecture</span></a>
+    <a href="#s16"><i>16</i><span>Data model</span></a>
+    <a href="#s17"><i>17</i><span>Table reference</span></a>
+    <a href="#s18"><i>18</i><span>Endpoint reference</span></a>
+    <a href="#s19"><i>19</i><span>Notifications</span></a>
+    <a href="#s20"><i>20</i><span>Security</span></a>
+    <a href="#s21"><i>21</i><span>Shipping label</span></a>
+    <a href="#s22"><i>22</i><span>Reliability</span></a>
+    <div class="part">V — Delivery</div>
+    <a href="#s23"><i>23</i><span>Technology stack</span></a>
+    <a href="#s24"><i>24</i><span>Repository layout</span></a>
+    <a href="#s25"><i>25</i><span>Roadmap</span></a>
+    <a href="#s26"><i>26</i><span>Scope by phase</span></a>
+    <a href="#s27"><i>27</i><span>Risk register</span></a>
+    <a href="#s28"><i>28</i><span>Scale plan</span></a>
+  </nav>
+  <button class="themer" id="themer" type="button">◐ Theme</button>
+</aside>
+
+<main>
+<header class="mast">
+  <p class="kicker">Architecture Specification · Pre-build · 2026</p>
+  <h1>A delivery network you own the front of.</h1>
+  <p class="lede">Couriers move the parcel. The platform owns the tracking number, the price, the money and the relationship — and can swap the courier underneath without the seller or the customer ever noticing.</p>
+  <div class="meta">
+    <div>Scope<b>Backend · Admin web · 2 mobile apps</b></div>
+    <div>Base market<b>Sri Lanka → multi-country</b></div>
+    <div>Build to MVP<b>~16 weeks, 5–6 engineers</b></div>
+    <div>Status<b>Design locked, code not started</b></div>
+  </div>
+</header>
+
+<div class="waybill">
+  <div class="waybill-top"><span>Master Identifier</span><span>AVC · Consignment Record</span></div>
+  <div class="waybill-grid">
+    <div class="wb-cell" style="grid-column:span 2">
+      <div class="lbl">Platform tracking number — shown to everyone</div>
+      <div class="val">AVC-2026-000458</div>
+      <div class="barcode" aria-hidden="true"><i style="width:3px"></i><i></i><i style="width:1px"></i><i style="width:4px"></i><i></i><i style="width:1px"></i><i style="width:2px"></i><i style="width:5px"></i><i></i><i style="width:1px"></i><i style="width:3px"></i><i></i><i style="width:2px"></i><i style="width:1px"></i><i style="width:4px"></i><i></i><i style="width:1px"></i><i style="width:3px"></i><i style="width:2px"></i><i></i><i style="width:5px"></i><i style="width:1px"></i><i></i><i style="width:2px"></i><i style="width:3px"></i><i></i><i style="width:1px"></i><i style="width:4px"></i></div>
+    </div>
+    <div class="wb-cell">
+      <div class="lbl">Carrier (internal only)</div>
+      <div class="val dim">DHL Express LK</div>
+    </div>
+    <div class="wb-cell">
+      <div class="lbl">Carrier AWB (internal only)</div>
+      <div class="val dim">DHL123456789</div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+<section id="s01">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 01</b> Foundation</div>
+    <h2>Platform overview</h2>
+    <p>What the system is, what it is not, and the four architectural commitments everything else follows from.</p>
+  </div>
+
+  <p>The platform is a <strong>delivery aggregation and reseller layer</strong>. It sits between merchants who need parcels moved and the courier companies that move them. It does not own vehicles, riders or hubs. What it owns is the <em>commercial and informational surface</em> of the delivery: the tracking identity, the quoted price, the money flow, the notifications, and the support relationship.</p>
+
+  <p>Commercially the model is resale. The platform buys delivery capacity from couriers at a negotiated cost, adds its own margin, allows the seller to add theirs, and presents a single price to the end customer. Because the platform is the merchant of record for the delivery, it can change carriers, negotiate better rates, or add carriers, and capture the difference — provided the architecture never leaks carrier identity into the primary customer experience.</p>
+
+  <h3>Four commitments</h3>
+  <div class="grid2">
+    <div class="card">
+      <span class="tag">Commitment 01</span>
+      <h5>Our tracking number is the master identifier</h5>
+      <p><code>AVC-2026-000458</code> is generated by us at shipment creation, is immutable, and is the only reference shown to sellers, customers, labels, QR codes, SMS and support. Carrier AWBs are stored as linked foreign references and are visible only to admins and (optionally) sellers.</p>
+    </div>
+    <div class="card">
+      <span class="tag">Commitment 02</span>
+      <h5>Every carrier is a plugin behind one interface</h5>
+      <p>API carriers and manual carriers implement the identical internal contract. The order pipeline never branches on carrier name. Adding a courier means writing one adapter class and a row of config — no changes to pricing, tracking, settlement or the apps.</p>
+    </div>
+    <div class="card">
+      <span class="tag">Commitment 03</span>
+      <h5>Business rules live in data, not in code</h5>
+      <p>Rates, margins, fees, zones, weight slabs, settlement cycles, notification copy, courier selection strategy and status mappings are all rows in configurable tables that Super Admin edits. A pricing change is a database write plus an audit log entry, never a deployment.</p>
+    </div>
+    <div class="card">
+      <span class="tag">Commitment 04</span>
+      <h5>Money is a ledger, not a column</h5>
+      <p>Balances are never stored as a mutable number that gets incremented. Every charge, collection, fee, adjustment and payout is an immutable ledger entry in integer minor units; balances are derived. This is what makes COD reconciliation and settlement disputes survivable.</p>
+    </div>
+  </div>
+
+  <h3>System context</h3>
+  <div class="stack">
+    <div class="layer"><div class="ly">Clients</div><div class="lb">
+      <span class="chip go">Seller App · iOS/Android</span><span class="chip go">Customer App · iOS/Android</span>
+      <span class="chip">Super Admin Web</span><span class="chip">Limited Admin Web</span><span class="chip">Public tracking page</span>
+    </div></div>
+    <div class="layer"><div class="ly">Edge</div><div class="lb">
+      <span class="chip">CDN / WAF</span><span class="chip">API gateway</span><span class="chip">Rate limiter</span><span class="chip">Auth (JWT + refresh)</span>
+    </div></div>
+    <div class="layer"><div class="ly">Application</div><div class="lb">
+      <span class="chip go">Order service</span><span class="chip go">Pricing engine</span><span class="chip go">Tracking engine</span>
+      <span class="chip go">Carrier gateway</span><span class="chip go">Ledger &amp; settlement</span><span class="chip">Returns</span>
+      <span class="chip">Notification hub</span><span class="chip">Label service</span><span class="chip">Reporting</span>
+    </div></div>
+    <div class="layer"><div class="ly">Async</div><div class="lb">
+      <span class="chip">Redis + BullMQ queues</span><span class="chip">Webhook intake</span><span class="chip">Tracking poller (cron)</span>
+      <span class="chip">Retry / dead-letter</span><span class="chip">Settlement runs</span>
+    </div></div>
+    <div class="layer"><div class="ly">Data</div><div class="lb">
+      <span class="chip">PostgreSQL (primary + replica)</span><span class="chip">Redis (cache, locks)</span>
+      <span class="chip">S3 object store (labels, docs)</span><span class="chip">Search index</span>
+    </div></div>
+    <div class="layer"><div class="ly">External</div><div class="lb">
+      <span class="chip warn">Courier APIs</span><span class="chip warn">Courier webhooks</span><span class="chip">SMS gateway</span>
+      <span class="chip">Email (SES)</span><span class="chip">Push (FCM/APNs)</span><span class="chip">Maps / geocoding</span><span class="chip">Payment gateway</span>
+    </div></div>
+  </div>
+
+  <h3>What this is not</h3>
+  <ul>
+    <li><strong>Not a courier management CRUD app.</strong> The centre of gravity is the pricing engine, the carrier gateway and the money ledger — not shipment forms.</li>
+    <li><strong>Not a TMS or fleet system.</strong> No route optimisation, driver dispatch or vehicle telemetry in v1. The architecture leaves room for a driver app later (§28) but does not build toward it now.</li>
+    <li><strong>Not a marketplace.</strong> Sellers bring their own demand; the platform sells delivery, not products.</li>
+  </ul>
+</section>
+
+<section id="s02">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 02</b> Foundation</div>
+    <h2>Business workflow</h2>
+    <p>The end-to-end path of one parcel and one rupee, from seller onboarding to seller payout.</p>
+  </div>
+
+  <h3>A. Onboarding</h3>
+  <div class="flow">
+    <span class="node">Seller registers</span><span class="arw">→</span>
+    <span class="node">Documents uploaded</span><span class="arw">→</span>
+    <span class="node">Admin review</span><span class="arw">→</span>
+    <span class="node hi">Approved + pricing plan assigned</span><span class="arw">→</span>
+    <span class="node">Branches &amp; pickup locations created</span><span class="arw">→</span>
+    <span class="node">Staff invited</span>
+  </div>
+  <p>A seller cannot create a shipment until status is <code>APPROVED</code> <em>and</em> a pricing plan is attached. Rejection and suspension are reversible states with a required reason recorded in the audit log.</p>
+
+  <h3>B. Order to delivery</h3>
+  <ol>
+    <li><strong>Seller creates an order</strong> in the Seller App: recipient, destination, parcel weight and dimensions, COD amount, dispatch branch.</li>
+    <li><strong>Rating.</strong> The pricing engine returns every eligible carrier-service combination with courier cost, platform margin, seller margin, fees and the final customer charge. Ineligible carriers are filtered by serviceability (country, zone, weight, COD support).</li>
+    <li><strong>Selection.</strong> The seller picks a quote, or the configured auto-strategy picks one (<span class="chip">cheapest</span> <span class="chip">fastest</span> <span class="chip">recommended</span> <span class="chip">priority order</span>).</li>
+    <li><strong>Shipment creation.</strong> The order is confirmed. The tracking engine issues <code>AVC-2026-000458</code>. The selected quote is <em>frozen</em> onto the shipment as immutable charge lines.</li>
+    <li><strong>Carrier booking.</strong> The carrier gateway queues a booking job. For API carriers it calls create-shipment and stores the returned AWB and carrier label. For manual carriers it creates a task in the admin work queue for a staff member to book by phone/portal and enter the AWB.</li>
+    <li><strong>Label.</strong> The label service renders the PDF with our tracking number, QR and barcode. Available in the Seller App within seconds.</li>
+    <li><strong>Pickup.</strong> Pickup requested per branch, batched by carrier and time window.</li>
+    <li><strong>Tracking.</strong> Carrier webhooks and the polling fallback push raw events into the tracking engine, which maps them to internal statuses and fans out notifications.</li>
+    <li><strong>Delivery.</strong> On <code>DELIVERED</code>, COD (if any) becomes receivable from the carrier and the shipment becomes settleable.</li>
+  </ol>
+
+  <h3>C. Money</h3>
+  <div class="flow">
+    <span class="node">Customer pays COD to rider</span><span class="arw">→</span>
+    <span class="node">Carrier holds cash</span><span class="arw">→</span>
+    <span class="node">Carrier remits to platform</span><span class="arw">→</span>
+    <span class="node hi">Reconciliation</span><span class="arw">→</span>
+    <span class="node">Ledger posts seller payable</span><span class="arw">→</span>
+    <span class="node">Settlement run</span><span class="arw">→</span>
+    <span class="node hi">Payout to seller bank</span>
+  </div>
+  <p>Worked example on one parcel with Rs. 12,000 goods value, COD-inclusive delivery:</p>
+  <div class="scroller"><table>
+    <thead><tr><th>Ledger line</th><th class="mono">Amount (Rs.)</th><th>Direction</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="k">cod_collected</td><td class="num">12,475.00</td><td>Carrier → Platform</td><td>Goods 12,000 + delivery 475</td></tr>
+      <tr><td class="k">courier_cost</td><td class="num">−350.00</td><td>Platform → Carrier</td><td>Netted off remittance</td></tr>
+      <tr><td class="k">platform_margin</td><td class="num">−75.00</td><td>Platform revenue</td><td>Retained</td></tr>
+      <tr><td class="k">cod_handling_fee</td><td class="num">−120.00</td><td>Platform revenue</td><td>1% of COD, configurable</td></tr>
+      <tr><td class="k">seller_margin</td><td class="num">+50.00</td><td>Seller revenue</td><td>Seller's own uplift</td></tr>
+      <tr><td class="k">seller_payable</td><td class="num">11,930.00</td><td>Platform → Seller</td><td>Goods 12,000 + 50 − 120</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout">
+    <h5>Where the delivery charge sits</h5>
+    <p>Two configurable modes per seller. <strong>COD-inclusive:</strong> the customer pays goods + delivery in cash, and the platform nets its charges out of the remittance (shown above). <strong>Seller-paid:</strong> the customer pays goods only, and the delivery charge is debited from the seller's wallet or invoiced. Both post to the same ledger accounts; only the direction of <code>delivery_charge</code> changes.</p>
+  </div>
+
+  <h3>D. Exception paths</h3>
+  <div class="flow">
+    <span class="node">Delivery attempted</span><span class="arw">→</span>
+    <span class="node">Reattempt (n times)</span><span class="arw">→</span>
+    <span class="node bad">Failed</span><span class="arw">→</span>
+    <span class="node">Return requested</span><span class="arw">→</span>
+    <span class="node">Returning</span><span class="arw">→</span>
+    <span class="node">Seller received</span><span class="arw">→</span>
+    <span class="node bad">Return fee posted</span>
+  </div>
+</section>
+
+<section id="s03">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 03</b> Foundation</div>
+    <h2>Roles &amp; permissions matrix</h2>
+    <p>Six roles at launch, RBAC with permission-level granularity and a data-scope dimension so that "view orders" means something different for a branch manager than for an admin.</p>
+  </div>
+
+  <p>Access is decided by two independent axes. <strong>Permission</strong> answers <em>what action</em> — a string in the form <code>resource.action</code> such as <code>order.create</code> or <code>courier_credential.read</code>. <strong>Scope</strong> answers <em>over which rows</em> — one of <code>GLOBAL</code>, <code>SELLER</code>, <code>BRANCH</code>, <code>SELF</code>. A permission grant without a scope is meaningless and the API layer rejects it.</p>
+
+  <div class="scroller"><table>
+    <thead><tr>
+      <th>Capability</th><th class="center">Super<br>Admin</th><th class="center">Limited<br>Admin</th>
+      <th class="center">Seller<br>Owner</th><th class="center">Branch<br>Manager</th><th class="center">Seller<br>Staff</th><th class="center">Customer</th>
+    </tr></thead>
+    <tbody>
+      <tr><td class="k">order.create</td><td class="center y">●</td><td class="center p">◐</td><td class="center y">●</td><td class="center y">●</td><td class="center y">●</td><td class="center n">—</td></tr>
+      <tr><td class="k">order.read</td><td class="center y">●</td><td class="center p">◐</td><td class="center y">● seller</td><td class="center y">● branch</td><td class="center y">● branch</td><td class="center y">● self</td></tr>
+      <tr><td class="k">order.cancel</td><td class="center y">●</td><td class="center p">◐</td><td class="center y">●</td><td class="center y">●</td><td class="center n">—</td><td class="center n">—</td></tr>
+      <tr><td class="k">shipment.status.update</td><td class="center y">●</td><td class="center p">◐ manual only</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td></tr>
+      <tr><td class="k">label.print</td><td class="center y">●</td><td class="center p">◐</td><td class="center y">●</td><td class="center y">●</td><td class="center y">●</td><td class="center n">—</td></tr>
+      <tr><td class="k">seller.approve</td><td class="center y">●</td><td class="center p">◐</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td></tr>
+      <tr><td class="k">branch.manage</td><td class="center y">●</td><td class="center p">◐</td><td class="center y">●</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td></tr>
+      <tr><td class="k">staff.manage</td><td class="center y">●</td><td class="center p">◐</td><td class="center y">●</td><td class="center y">● branch</td><td class="center n">—</td><td class="center n">—</td></tr>
+      <tr><td class="k">courier.manage</td><td class="center y">●</td><td class="center p">◐ read-only</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td></tr>
+      <tr><td class="k">courier_credential.*</td><td class="center y">●</td><td class="center n">✗ never</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td></tr>
+      <tr><td class="k">pricing_plan.manage</td><td class="center y">●</td><td class="center n">✗ never</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td></tr>
+      <tr><td class="k">pricing.view</td><td class="center y">●</td><td class="center p">◐</td><td class="center y">● own plan</td><td class="center y">● own plan</td><td class="center n">—</td><td class="center n">—</td></tr>
+      <tr><td class="k">cod.read</td><td class="center y">●</td><td class="center p">◐</td><td class="center y">● seller</td><td class="center y">● branch</td><td class="center n">—</td><td class="center y">● self</td></tr>
+      <tr><td class="k">settlement.run</td><td class="center y">●</td><td class="center p">◐</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td></tr>
+      <tr><td class="k">settlement.approve</td><td class="center y">●</td><td class="center n">✗ never</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td></tr>
+      <tr><td class="k">return.manage</td><td class="center y">●</td><td class="center p">◐</td><td class="center y">●</td><td class="center y">●</td><td class="center n">—</td><td class="center p">◐ request</td></tr>
+      <tr><td class="k">report.view</td><td class="center y">●</td><td class="center p">◐</td><td class="center y">● seller</td><td class="center y">● branch</td><td class="center n">—</td><td class="center n">—</td></tr>
+      <tr><td class="k">system_setting.manage</td><td class="center y">●</td><td class="center n">✗ never</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td></tr>
+      <tr><td class="k">admin.manage / permission.grant</td><td class="center y">●</td><td class="center n">✗ never</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td></tr>
+      <tr><td class="k">audit_log.read</td><td class="center y">●</td><td class="center p">◐ scoped</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td></tr>
+      <tr><td class="k">security_setting.manage</td><td class="center y">●</td><td class="center n">✗ never</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td><td class="center n">—</td></tr>
+    </tbody>
+  </table></div>
+  <p style="font-family:var(--mono);font-size:11px;color:var(--ink-3)"><span class="y">●</span> granted &nbsp;·&nbsp; <span class="p">◐</span> grantable by Super Admin, off by default &nbsp;·&nbsp; ✗ never grantable &nbsp;·&nbsp; — not applicable</p>
+
+  <div class="callout crit">
+    <h5>Hard-denied permissions</h5>
+    <p>Six permissions are on a code-level deny list for every role except Super Admin and cannot be granted through the UI even by mistake: <code>courier_credential.*</code>, <code>pricing_plan.manage</code>, <code>system_setting.manage</code>, <code>admin.manage</code>, <code>permission.grant</code>, <code>security_setting.manage</code>. The guard checks the deny list <em>before</em> the grant table, so a corrupted role row cannot escalate.</p>
+  </div>
+
+  <h3>Adding roles later</h3>
+  <p>Roles are rows, not enums. A future <span class="chip">Driver</span>, <span class="chip">Warehouse Operator</span>, <span class="chip">Finance Officer</span> or <span class="chip">Franchise Owner</span> is created by inserting a role and attaching permissions. The only code change is a new scope resolver if the role needs a data boundary that does not yet exist (for example <code>WAREHOUSE</code>).</p>
+</section>
+<section id="s04">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 04</b> Surfaces</div>
+    <h2>Seller app — feature map</h2>
+    <p>A business tool. Optimised for one thing above all: a seller with fifty parcels to send this morning should be able to book each one in under thirty seconds.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><span class="tag">Module 01</span><h5>Authentication &amp; account</h5>
+      <ul><li>Phone-first login with OTP; email + password as alternate</li><li>Self-registration with document upload, then pending-approval state</li><li>Forgot / change password, biometric unlock, device binding</li><li>Profile, bank details, KYC documents, plan &amp; rate card view</li></ul></div>
+    <div class="card"><span class="tag">Module 02</span><h5>Dashboard</h5>
+      <ul><li>Today: created, picked up, in transit, delivered, failed</li><li>Money strip: COD collected, COD in transit, wallet balance, pending settlement, this-month profit</li><li>Action queue: awaiting pickup, failed deliveries, returns to accept, address errors</li><li>Branch switcher for multi-branch sellers</li></ul></div>
+    <div class="card"><span class="tag">Module 03</span><h5>Order creation</h5>
+      <ul><li>Recipient capture with contact-book import and saved-recipient recall</li><li>Address: country, district, city, postal code, free-text line, GPS pin</li><li>Parcel: type, weight, dimensions, declared value, fragile/handling flags</li><li>COD amount, seller reference number, notes to courier</li><li>Live rate comparison card, then confirm</li><li>Bulk create via CSV import and duplicate-last-order</li></ul></div>
+    <div class="card"><span class="tag">Module 04</span><h5>Rate comparison</h5>
+      <ul><li>One row per eligible carrier-service: logo, ETA, customer charge</li><li>Expandable breakdown: courier cost, platform margin, your margin</li><li>Badges: cheapest, fastest, recommended, COD supported</li><li>Respects auto-select strategy when the seller has it enabled</li></ul></div>
+    <div class="card"><span class="tag">Module 05</span><h5>Shipment management</h5>
+      <ul><li>List with filters (status, branch, date, courier, COD, search by our tracking no.)</li><li>Detail: timeline, carrier, external AWB, charges, customer, notes</li><li>Edit before dispatch, cancel before pickup</li><li>Label: view, download PDF, print via Bluetooth/AirPrint, reprint (logged)</li><li>Share tracking link by WhatsApp / SMS / copy</li></ul></div>
+    <div class="card"><span class="tag">Module 06</span><h5>Pickups</h5>
+      <ul><li>Request pickup for selected shipments or "all ready at this branch"</li><li>Choose window; see carrier pickup reference and rider details when available</li><li>Pickup manifest PDF for handover signature</li></ul></div>
+    <div class="card"><span class="tag">Module 07</span><h5>Branches &amp; staff</h5>
+      <ul><li>Create/edit branches: address, GPS pin, hours, contact, default pickup location</li><li>Invite staff, assign branch, assign role (manager / staff)</li><li>Per-branch delivery defaults and rate visibility</li></ul></div>
+    <div class="card"><span class="tag">Module 08</span><h5>Money</h5>
+      <ul><li>COD ledger: collected, in transit, remitted, disputed</li><li>Settlements: statements per cycle, line items, downloadable PDF/CSV</li><li>Wallet: balance, top-up, debits for seller-paid shipments</li><li>Profit report: revenue, delivery cost, seller margin earned</li></ul></div>
+    <div class="card"><span class="tag">Module 09</span><h5>Returns</h5>
+      <ul><li>Failed-delivery inbox with reason codes</li><li>Decide: reattempt, change address, or accept return</li><li>Return tracking and confirm-received with photo</li></ul></div>
+    <div class="card"><span class="tag">Module 10</span><h5>Support &amp; system</h5>
+      <ul><li>Ticket per shipment, chat thread with admin</li><li>Push notification centre with per-event preferences</li><li>Offline draft orders that sync when connectivity returns</li></ul></div>
+  </div>
+
+  <div class="callout">
+    <h5>The thirty-second order</h5>
+    <p>Three interaction decisions make the speed target achievable: recipient recall from a previous order collapses six fields to one tap; branch, parcel type and weight default from the seller's most common values; and carrier auto-select removes the comparison step entirely for sellers who have chosen a strategy. The comparison screen stays available but is not on the critical path.</p>
+  </div>
+</section>
+
+<section id="s05">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 05</b> Surfaces</div>
+    <h2>Customer app — feature map</h2>
+    <p>A consumer utility. The person opening it wants one answer: where is my parcel and when does it arrive. Everything else is secondary.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><span class="tag">Module 01</span><h5>Track without an account</h5>
+      <ul><li>Home screen is a tracking-number field, nothing else above the fold</li><li>Deep links from SMS/push open straight to the timeline</li><li>Anonymous tracking is rate-limited and returns a reduced payload (no recipient phone, no address beyond city, no COD internals)</li></ul></div>
+    <div class="card"><span class="tag">Module 02</span><h5>Account</h5>
+      <ul><li>Phone + OTP registration and login</li><li>Once verified, all shipments addressed to that phone number auto-link to the account</li><li>Profile, language, notification preferences, saved addresses</li></ul></div>
+    <div class="card"><span class="tag">Module 03</span><h5>Parcel timeline</h5>
+      <ul><li>Big status headline, estimated delivery date, our tracking number</li><li>Vertical event timeline with location and timestamp per event</li><li>Map view when the carrier supplies coordinates; otherwise hub-level text</li><li>Delivery attempts with reason, next attempt date</li><li>COD amount to keep ready, payable in cash</li><li>Seller name and support contact</li></ul></div>
+    <div class="card"><span class="tag">Module 04</span><h5>My parcels</h5>
+      <ul><li>Active and past shipments, grouped by status</li><li>Search and filter, archive completed</li></ul></div>
+    <div class="card"><span class="tag">Module 05</span><h5>Notifications</h5>
+      <ul><li>Push on every meaningful status change, defaults tuned to avoid spam</li><li>In-app inbox with read state</li><li>Per-parcel mute</li></ul></div>
+    <div class="card"><span class="tag">Module 06</span><h5>Actions &amp; support</h5>
+      <ul><li>Report a problem: wrong address, damaged, not received, wrong item</li><li>Request redelivery or address correction — routed to seller and admin, never direct to carrier</li><li>Rate the delivery experience (feeds carrier performance reports)</li><li>Help centre and contact</li></ul></div>
+  </div>
+
+  <div class="callout warn">
+    <h5>Carrier identity is a disclosure decision, not a default</h5>
+    <p>Whether the customer sees "DHL" or only "AVC Express" is a per-carrier, per-country system setting. The external AWB is <strong>never</strong> exposed in the customer app or the public tracking page under any setting. Support scripts and SMS templates reference our number only.</p>
+  </div>
+</section>
+
+<section id="s06">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 06</b> Surfaces</div>
+    <h2>Super Admin — feature map</h2>
+    <p>Total configuration authority. If a business rule exists anywhere in the system, there is a screen here that changes it.</p>
+  </div>
+
+  <div class="grid3">
+    <div class="card"><span class="tag">Operations</span><h5>Dashboard</h5><ul><li>Volume, revenue, margin, delivery success rate</li><li>Live exception queue</li><li>Carrier API health</li><li>Failed jobs &amp; webhook backlog</li></ul></div>
+    <div class="card"><span class="tag">Operations</span><h5>Orders &amp; shipments</h5><ul><li>Global search by our tracking no., AWB, phone, seller ref</li><li>Force status update, reassign carrier, cancel, refund</li><li>Manual carrier work queue</li><li>Bulk actions &amp; exports</li></ul></div>
+    <div class="card"><span class="tag">Network</span><h5>Couriers</h5><ul><li>Create API or manual carrier</li><li>Services, serviceability, transit times</li><li>Priority, default, backup</li><li>Enable / disable / archive</li></ul></div>
+    <div class="card"><span class="tag">Network</span><h5>Courier API config</h5><ul><li>Credentials vault (write-only fields)</li><li>Endpoint map per operation</li><li>Sandbox / production toggle</li><li>Test connection, replay a call, view request logs</li></ul></div>
+    <div class="card"><span class="tag">Network</span><h5>Status mapping</h5><ul><li>Raw code → internal status table per carrier</li><li>Unmapped-event inbox with one-click mapping</li><li>Terminal-status flags</li></ul></div>
+    <div class="card"><span class="tag">Commercial</span><h5>Pricing</h5><ul><li>Rate cards &amp; versions</li><li>Rules by zone, weight slab, country, service</li><li>Margin formulas (flat / percent / hybrid)</li><li>Fees: COD, return, pickup, fuel, remote area</li><li>Rate simulator</li></ul></div>
+    <div class="card"><span class="tag">Commercial</span><h5>Pricing plans</h5><ul><li>Standard / Premium / Enterprise and custom</li><li>Assign to sellers, effective dates</li><li>Discounts &amp; volume tiers</li></ul></div>
+    <div class="card"><span class="tag">Commercial</span><h5>Settlements</h5><ul><li>Cycle configuration per seller</li><li>Run, preview, approve, mark paid</li><li>Adjustments &amp; write-offs</li><li>Bank file export</li></ul></div>
+    <div class="card"><span class="tag">Commercial</span><h5>COD</h5><ul><li>Outstanding by carrier and by seller</li><li>Remittance import &amp; reconciliation</li><li>Variance and dispute queue</li></ul></div>
+    <div class="card"><span class="tag">Partners</span><h5>Sellers</h5><ul><li>Approve / reject / suspend with reason</li><li>Documents, bank details, plan, limits</li><li>Impersonate (logged, time-boxed)</li><li>Branches &amp; staff</li></ul></div>
+    <div class="card"><span class="tag">Partners</span><h5>Customers</h5><ul><li>Lookup, shipment history, complaints</li><li>Block abusive accounts</li></ul></div>
+    <div class="card"><span class="tag">Geography</span><h5>Countries, cities, zones</h5><ul><li>Country enable/disable, currency, address format, units</li><li>City &amp; district master with postal codes</li><li>Zone builder mapping cities to carrier zones</li><li>Weight slabs</li></ul></div>
+    <div class="card"><span class="tag">Platform</span><h5>Returns</h5><ul><li>Return queue by reason and age</li><li>Approve, charge, waive</li><li>Return-to-origin routing</li></ul></div>
+    <div class="card"><span class="tag">Platform</span><h5>Notifications</h5><ul><li>Template editor per channel and language</li><li>Event → channel → audience matrix</li><li>Delivery logs and failures</li></ul></div>
+    <div class="card"><span class="tag">Platform</span><h5>Users &amp; access</h5><ul><li>Admin accounts, roles, permission grants</li><li>Scope assignment</li><li>Force logout, reset MFA</li></ul></div>
+    <div class="card"><span class="tag">Platform</span><h5>Reports</h5><ul><li>Revenue, profit, courier cost</li><li>Carrier / seller / branch performance</li><li>SLA and success-rate analysis</li><li>Scheduled exports</li></ul></div>
+    <div class="card"><span class="tag">Platform</span><h5>System settings</h5><ul><li>Company identity, logo, tracking prefix</li><li>Currency, timezone, tax</li><li>SMS / email / push providers</li><li>Maintenance mode, app version gates</li></ul></div>
+    <div class="card"><span class="tag">Platform</span><h5>Security &amp; audit</h5><ul><li>Audit log explorer with diff view</li><li>Login activity &amp; sessions</li><li>API keys for external sellers</li><li>Rate-limit and password policy</li></ul></div>
+  </div>
+</section>
+
+<section id="s07">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 07</b> Surfaces</div>
+    <h2>Limited Admin — feature map</h2>
+    <p>The same web application, rendered down to whatever Super Admin granted. Not a separate codebase — a separate permission set.</p>
+  </div>
+
+  <p>Limited Admin exists for operations staff: the people who chase failed deliveries, book manual carriers, answer seller calls and update tracking by hand. They need deep operational reach and zero configuration authority.</p>
+
+  <h4>Typically granted</h4>
+  <div class="chips">
+    <span class="chip go">order.read</span><span class="chip go">order.create</span><span class="chip go">order.cancel</span>
+    <span class="chip go">shipment.status.update (manual carriers)</span><span class="chip go">shipment.assign_awb</span>
+    <span class="chip go">seller.read</span><span class="chip go">seller.approve</span><span class="chip go">branch.manage</span>
+    <span class="chip go">return.manage</span><span class="chip go">cod.read</span><span class="chip go">report.view</span>
+    <span class="chip go">customer.read</span><span class="chip go">ticket.manage</span><span class="chip go">courier.read</span>
+  </div>
+
+  <h4>Never available</h4>
+  <div class="chips">
+    <span class="chip bad">courier_credential.read / write</span><span class="chip bad">pricing_plan.manage</span>
+    <span class="chip bad">pricing_rule.write</span><span class="chip bad">system_setting.manage</span>
+    <span class="chip bad">admin.manage</span><span class="chip bad">permission.grant</span>
+    <span class="chip bad">security_setting.manage</span><span class="chip bad">settlement.approve</span>
+    <span class="chip bad">seller.impersonate</span>
+  </div>
+
+  <h3>How the restriction is enforced</h3>
+  <ol>
+    <li><strong>Route guard</strong> — every admin API route declares its required permission via decorator; missing permission returns <code>403</code> before the handler runs.</li>
+    <li><strong>Scope filter</strong> — a query interceptor injects the scope predicate (seller ids, branch ids, country ids) into every list query. There is no way to fetch out-of-scope rows through a normal endpoint.</li>
+    <li><strong>Field redaction</strong> — response serialisers strip fields the caller lacks permission for, so <code>courier.api_key</code> never leaves the process even if a query returns the row.</li>
+    <li><strong>UI derivation</strong> — the admin SPA renders navigation and action buttons from the permission list returned at login. The UI is a convenience; the server is the authority.</li>
+    <li><strong>Deny list</strong> — the six hard-denied permissions are checked in code before the grant table, so they cannot be enabled by a database edit either.</li>
+  </ol>
+</section>
+
+<section id="s08">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 08</b> Surfaces</div>
+    <h2>Screen inventory</h2>
+    <p>Every screen to be designed, by application. Roughly 62 seller screens, 21 customer screens, 74 admin screens.</p>
+  </div>
+
+  <h3>Seller app — 62 screens</h3>
+  <div class="scroller"><table>
+    <thead><tr><th>Group</th><th>Screens</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Onboarding</td><td>Splash · Language select · Welcome carousel · Login (phone) · OTP verify · Login (email) · Register step 1 business · step 2 owner &amp; NIC · step 3 address &amp; branch · step 4 bank · step 5 documents · Submitted / pending review · Rejected with reason · Forgot password · Reset password</td></tr>
+      <tr><td class="k">Home</td><td>Dashboard · Branch switcher sheet · Action queue · Notification inbox · Notification detail · Global search</td></tr>
+      <tr><td class="k">Create order</td><td>Recipient · Saved recipients · Contact import · Address entry · Map pin picker · Parcel details · COD &amp; references · Rate comparison · Rate breakdown sheet · Review &amp; confirm · Success + tracking number · Label preview · Bulk CSV import · Import validation errors</td></tr>
+      <tr><td class="k">Shipments</td><td>List · Filter sheet · Shipment detail · Timeline tab · Charges tab · Customer tab · Edit before dispatch · Cancel confirm · Label viewer · Print settings · Share sheet · Add note · Attach photo</td></tr>
+      <tr><td class="k">Pickups</td><td>Pickup list · Create pickup request · Select shipments · Time window picker · Pickup detail · Manifest preview</td></tr>
+      <tr><td class="k">Returns</td><td>Failed-delivery inbox · Failure detail &amp; decision · Reattempt form · Address correction · Return detail · Confirm received</td></tr>
+      <tr><td class="k">Money</td><td>Money home · COD ledger · COD detail · Settlement list · Settlement statement · Wallet · Top-up · Profit report · Date-range picker</td></tr>
+      <tr><td class="k">Manage</td><td>Branch list · Branch form · Branch detail · Staff list · Invite staff · Staff permissions · Pickup locations</td></tr>
+      <tr><td class="k">Account</td><td>Profile · Edit profile · Bank details · Documents · My pricing plan · Rate card viewer · App settings · Notification preferences · Support tickets · Ticket thread · About / version</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Customer app — 21 screens</h3>
+  <div class="scroller"><table>
+    <thead><tr><th>Group</th><th>Screens</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Entry</td><td>Splash · Language select · Track (guest home) · Not found / invalid number</td></tr>
+      <tr><td class="k">Auth</td><td>Login (phone) · OTP verify · Profile setup · Forgot / recover</td></tr>
+      <tr><td class="k">Tracking</td><td>Parcel timeline · Map view · Event detail sheet · Delivery attempt detail · COD info sheet · Seller info sheet</td></tr>
+      <tr><td class="k">Account</td><td>My parcels · Parcel archive · Saved addresses · Address form · Notification inbox · Settings &amp; preferences</td></tr>
+      <tr><td class="k">Support</td><td>Report a problem · Problem detail thread · Help centre</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Admin web — 74 screens</h3>
+  <div class="scroller"><table>
+    <thead><tr><th>Module</th><th>Screens</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Auth</td><td>Login · MFA challenge · Forgot password · Reset · Locked account</td></tr>
+      <tr><td class="k">Dashboard</td><td>Operations overview · Financial overview · Carrier health · Exception queue</td></tr>
+      <tr><td class="k">Orders</td><td>Order list · Order detail · Create order (on behalf) · Edit · Cancel · Bulk actions · Manual booking queue · Assign AWB · Force status · Import/export</td></tr>
+      <tr><td class="k">Shipments</td><td>Shipment list · Shipment detail · Event log · Carrier request log · Label archive · Reprint history</td></tr>
+      <tr><td class="k">Couriers</td><td>Courier list · Courier form · Services · API configuration · Credential vault · Endpoint map · Connection test · Webhook config · Rate card list · Rate card editor · Zone mapping · Weight slabs · Serviceability matrix · Status mapping · Unmapped events</td></tr>
+      <tr><td class="k">Sellers</td><td>Seller list · Approval queue · Seller detail · Documents review · Bank details · Plan assignment · Limits &amp; risk · Branches · Branch detail · Staff · Impersonate confirm</td></tr>
+      <tr><td class="k">Customers</td><td>Customer list · Customer detail · Complaints</td></tr>
+      <tr><td class="k">Pricing</td><td>Plan list · Plan editor · Rule builder · Margin configuration · Fee configuration · Rate simulator · Version history · Publish &amp; effective date</td></tr>
+      <tr><td class="k">Finance</td><td>COD dashboard · COD by carrier · Remittance import · Reconciliation workspace · Dispute queue · Settlement cycles · Settlement run preview · Statement detail · Approve &amp; pay · Adjustments · Bank export</td></tr>
+      <tr><td class="k">Returns</td><td>Return queue · Return detail · Charge/waive · Routing</td></tr>
+      <tr><td class="k">Geography</td><td>Countries · Cities &amp; districts · Zones · Zone builder</td></tr>
+      <tr><td class="k">Notifications</td><td>Template list · Template editor · Event matrix · Delivery log</td></tr>
+      <tr><td class="k">Reports</td><td>Report catalogue · Report viewer · Scheduled exports</td></tr>
+      <tr><td class="k">System</td><td>Company settings · Branding · Tracking prefix · Providers (SMS/email/push) · App version gates · Maintenance mode · Feature flags</td></tr>
+      <tr><td class="k">Security</td><td>Admin users · Roles · Permission matrix editor · Sessions · Audit log · Audit diff · API keys · Rate limits</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Admin UI conventions</h3>
+  <ul>
+    <li><strong>Shell</strong> — fixed left sidebar with module groups, top bar with global search, environment badge (sandbox/production), and account menu. Desktop-first at 1440px, usable to 1024px, tablet-responsive; not designed for phones.</li>
+    <li><strong>Lists</strong> — server-side pagination, saved filter sets, column chooser, sticky header, row selection with bulk action bar, CSV/Excel export on every list.</li>
+    <li><strong>Detail pages</strong> — header with the entity's key identity and status badge, tab strip beneath, right rail for metadata and audit trail.</li>
+    <li><strong>Status</strong> — one badge vocabulary reused everywhere; colour is never the only signal (label text always present).</li>
+    <li><strong>Destructive and financial actions</strong> — confirmation dialog that requires typing the entity identifier, plus a mandatory reason field that lands in the audit log.</li>
+    <li><strong>Forms</strong> — inline validation, unsaved-changes guard, and a visible "last changed by / at" line on every configuration screen.</li>
+  </ul>
+</section>
+<section id="s09">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 09</b> Engines</div>
+    <h2>Courier integration architecture</h2>
+    <p>One interface, many adapters. A manual courier and DHL are indistinguishable to the rest of the system.</p>
+  </div>
+
+  <p>The <strong>carrier gateway</strong> is the only component in the platform allowed to talk to a courier. Everything else — orders, pricing, tracking, settlement — speaks to the gateway through a single contract. This is what makes "add a courier without rewriting the core" true rather than aspirational.</p>
+
+  <h3>The adapter contract</h3>
+<pre><span class="c">// Every carrier — API-backed or manual — implements this.</span>
+<b>interface CarrierAdapter</b> {
+  capabilities(): <span class="g">CarrierCapabilities</span>   <span class="c">// which ops are real vs. simulated</span>
+
+  rate(req: RateRequest):            Promise&lt;RateQuote[]&gt;
+  createShipment(req, idemKey):      Promise&lt;{ awb, labelUrl?, raw }&gt;
+  requestPickup(req):                Promise&lt;{ pickupRef, window }&gt;
+  cancelShipment(shipmentRef):       Promise&lt;{ cancelled, raw }&gt;
+  fetchTracking(shipmentRef):        Promise&lt;RawTrackingEvent[]&gt;
+  fetchLabel(shipmentRef, format):   Promise&lt;Buffer&gt;
+  parseWebhook(headers, body):       RawTrackingEvent[]
+  verifyWebhook(headers, body):      boolean
+  reportCod(shipmentRef):            Promise&lt;CodStatus&gt;
+  createReturn(shipmentRef, reason): Promise&lt;{ returnRef }&gt;
+}</pre>
+
+  <div class="grid2">
+    <div class="card"><span class="tag">Adapter type A</span><h5>ApiCarrierAdapter</h5>
+      <p>Configured entirely from the database: base URL, auth scheme, endpoint paths per operation, request/response field mapping, retry policy, timeout. Concrete subclasses exist only where a carrier's protocol is genuinely unusual (SOAP, XML, multi-step auth). Everything routine is handled by a generic REST adapter driven by config.</p>
+      <ul><li>Auth schemes: API key header, bearer token, basic, OAuth2 client credentials with cached token, HMAC-signed request</li>
+      <li>Every call recorded in <code>courier_api_logs</code> with request, response, latency, status, redacted secrets</li>
+      <li>Sandbox and production credential sets held separately; environment is per-carrier</li></ul></div>
+    <div class="card"><span class="tag">Adapter type B</span><h5>ManualCarrierAdapter</h5>
+      <p>Implements the same contract without any network call. <code>rate()</code> reads the configured rate card. <code>createShipment()</code> creates a <code>manual_booking_task</code> in the admin work queue and returns immediately with a pending AWB. <code>fetchTracking()</code> returns the events staff entered by hand. The order pipeline cannot tell the difference.</p>
+      <ul><li>Admin enters the carrier's AWB when they get it; that write emits the same domain event an API response would</li>
+      <li>Status updates entered from a dropdown of internal statuses, with an optional free-text location</li>
+      <li>SLA timers on the manual queue so unbooked shipments surface as exceptions</li></ul></div>
+  </div>
+
+  <h3>Booking sequence</h3>
+  <div class="flow">
+    <span class="node">Order confirmed</span><span class="arw">→</span>
+    <span class="node">Quote frozen</span><span class="arw">→</span>
+    <span class="node hi">Tracking no. issued</span><span class="arw">→</span>
+    <span class="node">Job queued</span><span class="arw">→</span>
+    <span class="node">Adapter resolved</span><span class="arw">→</span>
+    <span class="node">createShipment + idempotency key</span><span class="arw">→</span>
+    <span class="node hi">AWB stored &amp; linked</span><span class="arw">→</span>
+    <span class="node">Label rendered</span><span class="arw">→</span>
+    <span class="node">Seller notified</span>
+  </div>
+  <p>The tracking number is issued <em>before</em> the carrier call. If the carrier is down, the shipment still exists, the seller still has a tracking number and a label, and the booking retries in the background. Nothing customer-facing depends on carrier availability at the moment of creation.</p>
+
+  <h3>Carrier selection strategies</h3>
+  <div class="scroller"><table>
+    <thead><tr><th>Strategy</th><th>Rule</th><th>Configured at</th></tr></thead>
+    <tbody>
+      <tr><td class="k">MANUAL</td><td>Seller chooses from the quote list</td><td>Seller preference</td></tr>
+      <tr><td class="k">CHEAPEST</td><td>Lowest courier cost among eligible services</td><td>Seller or platform default</td></tr>
+      <tr><td class="k">FASTEST</td><td>Lowest committed transit time; ties broken by cost</td><td>Seller or platform default</td></tr>
+      <tr><td class="k">RECOMMENDED</td><td>Weighted score: cost, transit time, 30-day success rate, on-time rate</td><td>Platform, weights configurable</td></tr>
+      <tr><td class="k">PRIORITY</td><td>First carrier in the admin-defined priority list that services the route</td><td>Platform, per zone</td></tr>
+      <tr><td class="k">BACKUP</td><td>Automatic failover when the primary carrier rejects or times out repeatedly</td><td>Platform, per carrier</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Serviceability resolution</h3>
+  <p>Before any carrier appears in a quote list it must pass every gate: origin country and city serviced · destination country and city serviced · destination zone mapped · weight within the service's min/max · dimensions within limits · COD supported if the order has COD · declared value within limits · service not disabled · carrier not in circuit-breaker state. A carrier failing a gate is excluded silently from the seller's view but logged with the reason for admin diagnostics.</p>
+
+  <div class="callout warn">
+    <h5>Circuit breaker</h5>
+    <p>Each carrier has a breaker keyed on operation. After N consecutive failures or a P95 latency breach the breaker opens: new bookings route to the backup carrier, quotes for that carrier are hidden, and an admin alert fires. The breaker half-opens on a timer and closes after a successful probe. Without this, one dead carrier API stalls the entire booking queue.</p>
+  </div>
+</section>
+
+<section id="s10">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 10</b> Engines</div>
+    <h2>Tracking number engine</h2>
+    <p>The master identifier. Unique, immutable, indexed, printable, and completely independent of any carrier.</p>
+  </div>
+
+  <h3>Format</h3>
+<pre><b>AVC-2026-000458</b>
+<span class="c">└┬┘ └─┬┘ └──┬─┘</span>
+ <span class="c">│    │    └── zero-padded sequence, min 6 digits, per prefix+year</span>
+ <span class="c">│    └─────── issue year (calendar, platform timezone)</span>
+ <span class="c">└──────────── prefix from system_settings.tracking_prefix</span>
+
+<span class="c">Optional (config flag, off by default):</span>
+<b>AVC-2026-000458-7</b>   <span class="c">← mod-11 check digit for scanner/voice validation</span></pre>
+
+  <div class="grid2">
+    <div class="card"><span class="tag">Allocation</span><h5>How numbers are issued</h5>
+      <p>A PostgreSQL sequence per <code>(prefix, year)</code> created lazily, wrapped in a transactional allocator that writes a row into <code>tracking_numbers</code> in the same transaction as the shipment insert. Uniqueness is enforced by a unique index on the number, not by application logic.</p>
+      <ul><li>Sequence draw is non-blocking and safe under concurrency</li><li>Gaps are acceptable and expected — the number is an identifier, not an audit count</li><li>Year rollover creates a new sequence automatically at first use</li></ul></div>
+    <div class="card"><span class="tag">Guarantees</span><h5>Invariants</h5>
+      <ul><li><strong>Immutable</strong> — no update path exists; the column has a database trigger rejecting updates</li>
+      <li><strong>Never reused</strong> — even for cancelled or deleted shipments</li>
+      <li><strong>Never carrier-derived</strong> — issued before any carrier call</li>
+      <li><strong>Stable across carrier reassignment</strong> — rebooking with a different courier attaches a second AWB, same tracking number</li>
+      <li><strong>Case-insensitive lookup</strong> — normalised on input, dashes optional in search</li></ul></div>
+  </div>
+
+  <h3>Identifier relationships</h3>
+<pre><b>AVC-2026-000458</b>  <span class="c">(tracking_number — master, customer-facing)</span>
+   │
+   ├── shipment #8841 ── carrier: DHL Express LK
+   │        └── external_tracking_numbers
+   │              ├── <b>DHL123456789</b>      type=AWB      active
+   │              └── <b>DHL987654321</b>      type=RETURN   active
+   │
+   ├── order #7702 ── seller #14 ── branch #3
+   ├── charge_lines (frozen quote)
+   ├── tracking_events (normalised)
+   └── raw_carrier_events (immutable audit)</pre>
+
+  <p>One tracking number can, over its life, be attached to more than one carrier AWB — a failed booking retried with the backup carrier, a return leg with its own waybill. The <code>external_tracking_numbers</code> table is one-to-many with a type and an active flag; the tracking number never changes.</p>
+
+  <h3>Lookup surfaces</h3>
+  <div class="scroller"><table>
+    <thead><tr><th>Surface</th><th>Path</th><th>Auth</th><th>Payload</th></tr></thead>
+    <tbody>
+      <tr><td>Public web</td><td class="k">/track/AVC-2026-000458</td><td>None, rate-limited</td><td>Reduced — status, timeline, city-level location, ETA</td></tr>
+      <tr><td>Customer app</td><td class="k">GET /v1/customer/shipments/:tn</td><td>Customer JWT</td><td>Full recipient view incl. COD amount and seller contact</td></tr>
+      <tr><td>Seller app</td><td class="k">GET /v1/seller/shipments/:tn</td><td>Seller JWT, scoped</td><td>Full incl. charges, carrier, AWB (if disclosure enabled)</td></tr>
+      <tr><td>Admin</td><td class="k">GET /v1/admin/shipments/:tn</td><td>Admin JWT + permission</td><td>Everything incl. raw carrier events and API logs</td></tr>
+      <tr><td>Barcode / QR</td><td class="k">Code128 + QR payload</td><td>—</td><td>The tracking number string only, no URL parameters</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="s11">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 11</b> Engines</div>
+    <h2>Status mapping engine</h2>
+    <p>Fifteen internal statuses. Every carrier vocabulary in the world collapses into them, through data rather than code.</p>
+  </div>
+
+  <h3>Canonical status set</h3>
+  <div class="chips">
+    <span class="chip">CREATED</span><span class="chip">CONFIRMED</span><span class="chip">PICKUP_REQUESTED</span>
+    <span class="chip go">PICKED_UP</span><span class="chip">PROCESSING</span><span class="chip go">IN_TRANSIT</span>
+    <span class="chip">AT_HUB</span><span class="chip go">OUT_FOR_DELIVERY</span><span class="chip warn">DELIVERY_ATTEMPTED</span>
+    <span class="chip go">DELIVERED</span><span class="chip bad">CANCELLED</span><span class="chip bad">FAILED</span>
+    <span class="chip warn">RETURN_REQUESTED</span><span class="chip warn">RETURNING</span><span class="chip bad">RETURNED</span>
+  </div>
+  <p>Each status carries metadata: <code>rank</code> (monotonic ordering for out-of-sequence events), <code>is_terminal</code>, <code>customer_visible</code>, <code>notify_customer</code>, <code>notify_seller</code>, and a per-language display label. Adding a status is a migration plus mapping rows — nothing branches on status strings in business logic beyond the state machine.</p>
+
+  <h3>Mapping table</h3>
+  <div class="scroller"><table>
+    <thead><tr><th>courier</th><th>raw_code</th><th>raw_text pattern</th><th>→ internal</th><th>terminal</th></tr></thead>
+    <tbody>
+      <tr><td>Carrier A</td><td class="k">SP</td><td class="k">Shipment picked</td><td class="k">PICKED_UP</td><td>no</td></tr>
+      <tr><td>Carrier B</td><td class="k">COL</td><td class="k">Collected</td><td class="k">PICKED_UP</td><td>no</td></tr>
+      <tr><td>Carrier C</td><td class="k">3</td><td class="k">Pickup complete</td><td class="k">PICKED_UP</td><td>no</td></tr>
+      <tr><td>Carrier A</td><td class="k">OD</td><td class="k">Out for delivery</td><td class="k">OUT_FOR_DELIVERY</td><td>no</td></tr>
+      <tr><td>Carrier B</td><td class="k">NDR</td><td class="k">/customer not available/i</td><td class="k">DELIVERY_ATTEMPTED</td><td>no</td></tr>
+      <tr><td>Carrier C</td><td class="k">9</td><td class="k">POD received</td><td class="k">DELIVERED</td><td>yes</td></tr>
+      <tr><td>Carrier A</td><td class="k">RTO</td><td class="k">Return to origin initiated</td><td class="k">RETURNING</td><td>no</td></tr>
+    </tbody>
+  </table></div>
+
+  <p>Resolution order: exact <code>raw_code</code> match for the carrier → regex match on <code>raw_text</code> for the carrier → carrier-agnostic default map → <code>UNMAPPED</code>.</p>
+
+  <div class="callout warn">
+    <h5>Unmapped is a workflow, not an error</h5>
+    <p>An unrecognised carrier status never breaks ingestion. The raw event is stored, the shipment's status is left unchanged, and the event lands in an <strong>unmapped events</strong> inbox in the admin panel where an operator maps it in one click. The mapping is then applied retroactively to every stored raw event matching it. Carriers change their status vocabularies without warning; this turns a production incident into a two-minute admin task.</p>
+  </div>
+
+  <h3>Ordering and idempotency</h3>
+  <ul>
+    <li>Every raw event is stored with the carrier's <code>occurred_at</code>, our <code>received_at</code>, and a content hash. Duplicate hashes are ignored.</li>
+    <li>The shipment's current status is <em>derived</em>: highest <code>rank</code> among non-superseded events, tie-broken by <code>occurred_at</code>. A late-arriving <code>IN_TRANSIT</code> webhook cannot move a delivered parcel backwards.</li>
+    <li>The state machine defines legal transitions. An illegal transition is recorded as an anomaly and raised to admin rather than silently applied — except for admin-forced overrides, which are always permitted and always audited.</li>
+    <li>Terminal statuses stop polling for that shipment and close its tracking subscription.</li>
+  </ul>
+
+  <h3>Event ingestion paths</h3>
+  <div class="flow">
+    <span class="node">Carrier webhook</span><span class="arw">→</span>
+    <span class="node hi">Signature verified</span><span class="arw">→</span>
+    <span class="node">Raw stored (202 returned immediately)</span><span class="arw">→</span>
+    <span class="node">Queue</span><span class="arw">→</span>
+    <span class="node">Mapper</span><span class="arw">→</span>
+    <span class="node">State machine</span><span class="arw">→</span>
+    <span class="node hi">Domain event</span><span class="arw">→</span>
+    <span class="node">Notifications · Ledger · Reports</span>
+  </div>
+  <p>A polling worker covers carriers without webhooks and acts as a safety net for those with them: active shipments are polled on a decaying schedule (every 30 min for the first day, hourly, then every 6 hours), and a reconciliation job flags any shipment with no event for longer than its service's expected transit time.</p>
+</section>
+<section id="s12">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 12</b> Engines</div>
+    <h2>Pricing &amp; margin engine</h2>
+    <p>The commercial heart of the platform. Fully data-driven, versioned, simulatable, and frozen onto every shipment at the moment of confirmation.</p>
+  </div>
+
+  <h3>Resolution pipeline</h3>
+  <div class="flow">
+    <span class="node">Rate request</span><span class="arw">→</span>
+    <span class="node">Resolve zone</span><span class="arw">→</span>
+    <span class="node">Filter serviceable</span><span class="arw">→</span>
+    <span class="node hi">Courier base cost</span><span class="arw">→</span>
+    <span class="node">Surcharges</span><span class="arw">→</span>
+    <span class="node hi">Platform margin</span><span class="arw">→</span>
+    <span class="node hi">Seller margin</span><span class="arw">→</span>
+    <span class="node">Fees</span><span class="arw">→</span>
+    <span class="node">Tax</span><span class="arw">→</span>
+    <span class="node hi">Customer charge</span>
+  </div>
+
+  <h4>Step 1 — Zone resolution</h4>
+  <p>Origin city and destination city are resolved to a <code>zone</code> per carrier. Zones are carrier-specific (Carrier A's "Zone 2" is not Carrier B's), defined by admin as a mapping of cities/districts/postal ranges. International destinations resolve to a country zone. An unresolvable destination is a hard failure with a clear seller-facing message, never a silent default rate.</p>
+
+  <h4>Step 2 — Rule matching with specificity</h4>
+  <p>Pricing rules live in one table and are matched by specificity score, highest wins. Each dimension a rule pins down adds to its score:</p>
+  <div class="scroller"><table>
+    <thead><tr><th>Dimension</th><th>Weight</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td class="k">seller_id</td><td class="num">64</td><td>Negotiated rate for one enterprise seller</td></tr>
+      <tr><td class="k">branch_id</td><td class="num">32</td><td>Special rate for a high-volume branch</td></tr>
+      <tr><td class="k">courier_service_id</td><td class="num">16</td><td>DHL Express vs DHL Economy</td></tr>
+      <tr><td class="k">zone_id</td><td class="num">8</td><td>Colombo → Jaffna</td></tr>
+      <tr><td class="k">country_id</td><td class="num">4</td><td>Shipments to India</td></tr>
+      <tr><td class="k">weight_slab_id</td><td class="num">2</td><td>1–2 kg</td></tr>
+      <tr><td class="k">pricing_plan_id</td><td class="num">1</td><td>Premium plan baseline</td></tr>
+    </tbody>
+  </table></div>
+  <p>Ties are broken by the most recent <code>effective_from</code>. Every resolution stores the winning <code>pricing_rule_id</code> on the quote so any price can be explained after the fact — "why was this Rs. 475?" is answerable from data, not from reading code.</p>
+
+  <h4>Step 3 — Cost composition</h4>
+<pre><span class="c">// All amounts are integers in minor units (cents). No floats, anywhere.</span>
+
+courier_cost   = base_rate
+               + additional_weight_units × per_unit_rate
+               + fuel_surcharge_pct × base_rate
+               + remote_area_fee
+               + oversize_fee
+
+platform_margin = <b>FLAT</b>    → fixed_amount
+                | <b>PERCENT</b> → courier_cost × pct
+                | <b>HYBRID</b>  → max(fixed, courier_cost × pct)
+                | <b>SLAB</b>    → lookup by courier_cost band
+
+seller_margin   = same four modes, from the seller's own configuration
+                  (capped by plan max_seller_margin)
+
+fees            = cod_fee(cod_amount)        <span class="c">// flat, pct, or greater-of</span>
+                + pickup_fee
+                + insurance_fee(declared_value)
+                + packaging_fee
+
+<b>customer_charge</b> = courier_cost + platform_margin + seller_margin + fees + tax</pre>
+
+  <h4>Worked example</h4>
+  <div class="scroller"><table>
+    <thead><tr><th>Component</th><th>Rule applied</th><th class="mono">Rs.</th></tr></thead>
+    <tbody>
+      <tr><td>Courier base (Zone 2, 1–2 kg)</td><td>rule #412, specificity 26</td><td class="num">300.00</td></tr>
+      <tr><td>Additional weight (0.4 kg over)</td><td>1 unit × 50.00</td><td class="num">50.00</td></tr>
+      <tr><td><strong>Courier cost</strong></td><td>—</td><td class="num"><strong>350.00</strong></td></tr>
+      <tr><td>Platform margin</td><td>HYBRID max(75, 20%)</td><td class="num">75.00</td></tr>
+      <tr><td>Seller margin</td><td>FLAT 50.00, plan cap 150</td><td class="num">50.00</td></tr>
+      <tr><td>COD fee</td><td>waived, plan includes free COD</td><td class="num">0.00</td></tr>
+      <tr><td><strong>Customer delivery charge</strong></td><td>—</td><td class="num"><strong>475.00</strong></td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout">
+    <h5>Quotes are frozen, rate cards are versioned</h5>
+    <p>When a seller confirms an order, the winning quote is copied into immutable <code>charge_lines</code> on the shipment. A rate card edited tomorrow cannot change what a shipment created today costs, what the seller was told, or what settlement will pay out. Rate cards themselves are versioned with <code>effective_from</code>/<code>effective_to</code>, so a mid-month price change is auditable and reportable rather than destructive. Quotes also expire — default 30 minutes — so a stale quote cannot be replayed at an old price.</p>
+  </div>
+
+  <h3>Pricing plans</h3>
+  <div class="grid3">
+    <div class="card"><span class="tag">Plan</span><h5>Standard</h5><ul><li>Published rate card</li><li>Platform margin 20% or Rs. 75 min</li><li>COD fee 1.5%</li><li>Return fee 60% of outbound</li><li>Weekly settlement</li><li>Seller margin cap Rs. 150</li></ul></div>
+    <div class="card"><span class="tag">Plan</span><h5>Premium</h5><ul><li>5% rate discount</li><li>Platform margin 15%</li><li>COD fee 1.0%</li><li>Return fee 50%</li><li>Twice-weekly settlement</li><li>Seller margin cap Rs. 300</li></ul></div>
+    <div class="card"><span class="tag">Plan</span><h5>Enterprise</h5><ul><li>Negotiated per-seller rules</li><li>Fixed platform margin per parcel</li><li>COD fee capped in absolute terms</li><li>Return fee negotiated</li><li>Daily settlement</li><li>Uncapped seller margin</li></ul></div>
+  </div>
+  <p>A plan is a bundle of default rules plus limits; a seller can additionally carry override rules at higher specificity. Plans have effective dates so a seller can be moved from Standard to Premium on a known date with a clean audit trail.</p>
+
+  <h3>Rate simulator</h3>
+  <p>An admin screen that takes a hypothetical shipment (origin, destination, weight, COD, seller, plan) and returns the full resolution trace: every candidate rule considered, its specificity score, the winner, and the resulting composition. This is the difference between a pricing engine that can be operated and one that can only be guessed at.</p>
+</section>
+
+<section id="s13">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 13</b> Engines</div>
+    <h2>COD &amp; settlement</h2>
+    <p>The part of the platform that handles other people's cash. Built as a double-entry ledger from day one, because retrofitting one is not realistically possible.</p>
+  </div>
+
+  <h3>Ledger model</h3>
+  <p>Every financial fact is an immutable entry in <code>ledger_entries</code> with a debit account, a credit account, an integer minor-unit amount, a currency, a reference to the originating object, and a timestamp. Balances — seller payable, COD outstanding, platform revenue, carrier payable — are <em>queries over the ledger</em>, materialised into summary tables for speed but always rederivable. Nothing in the system ever executes <code>UPDATE ... SET balance = balance + x</code>.</p>
+
+  <div class="scroller"><table>
+    <thead><tr><th>Account</th><th>Type</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td class="k">carrier_cod_receivable</td><td>Asset</td><td>Cash collected by a carrier, not yet remitted to us</td></tr>
+      <tr><td class="k">platform_cash</td><td>Asset</td><td>Money in our bank</td></tr>
+      <tr><td class="k">seller_payable</td><td>Liability</td><td>What we owe each seller</td></tr>
+      <tr><td class="k">carrier_payable</td><td>Liability</td><td>Freight cost owed to each carrier</td></tr>
+      <tr><td class="k">platform_revenue</td><td>Income</td><td>Margins and fees earned</td></tr>
+      <tr><td class="k">seller_wallet</td><td>Liability</td><td>Prepaid balance for seller-paid shipments</td></tr>
+      <tr><td class="k">cod_variance</td><td>Expense</td><td>Reconciliation shortfalls pending resolution</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>COD lifecycle</h3>
+  <div class="flow">
+    <span class="node">COD_PENDING</span><span class="arw">→</span>
+    <span class="node hi">COD_COLLECTED</span><span class="arw">→</span>
+    <span class="node">COD_IN_REMITTANCE</span><span class="arw">→</span>
+    <span class="node hi">COD_REMITTED</span><span class="arw">→</span>
+    <span class="node">COD_SETTLED</span>
+  </div>
+  <div class="flow">
+    <span class="node bad">COD_FAILED</span><span class="arw">·</span>
+    <span class="node bad">COD_RETURNED</span><span class="arw">·</span>
+    <span class="node bad">COD_DISPUTED</span><span class="arw">·</span>
+    <span class="node bad">COD_WRITTEN_OFF</span>
+  </div>
+
+  <ol>
+    <li><strong>Collected</strong> — set when the carrier reports delivery with COD, or by remittance import for carriers that do not report per-parcel. Posts <code>carrier_cod_receivable</code> debit / <code>seller_payable</code> + <code>platform_revenue</code> credits.</li>
+    <li><strong>Remitted</strong> — carrier transfers cash. Admin imports the carrier's remittance file (CSV/Excel) and the reconciliation engine matches lines to shipments by AWB or our tracking number.</li>
+    <li><strong>Reconciled</strong> — three outcomes: exact match (auto-cleared), variance within tolerance (auto-cleared, variance posted), variance beyond tolerance (dispute queue with the shipment, expected amount, received amount and the carrier's reference).</li>
+    <li><strong>Settled</strong> — included in a settlement run and paid to the seller.</li>
+  </ol>
+
+  <div class="callout crit">
+    <h5>Reconciliation is where aggregators lose money</h5>
+    <p>Carriers remit in bulk, days late, with their own references and occasional short payments. Three controls are non-negotiable: <strong>(a)</strong> COD ageing — every shipment delivered more than N days ago with unremitted COD appears on a daily exposure report per carrier; <strong>(b)</strong> per-carrier exposure limits that trigger an alert when outstanding COD exceeds a configured ceiling; <strong>(c)</strong> a dispute workflow where the variance sits in <code>cod_variance</code> and cannot be quietly absorbed into seller payouts.</p>
+  </div>
+
+  <h3>Settlement run</h3>
+  <div class="flow">
+    <span class="node">Cycle due</span><span class="arw">→</span>
+    <span class="node">Collect eligible entries</span><span class="arw">→</span>
+    <span class="node">Apply deductions</span><span class="arw">→</span>
+    <span class="node">Apply adjustments</span><span class="arw">→</span>
+    <span class="node hi">Draft statement</span><span class="arw">→</span>
+    <span class="node warn">Admin approval</span><span class="arw">→</span>
+    <span class="node">Bank file export</span><span class="arw">→</span>
+    <span class="node hi">Mark paid</span>
+  </div>
+
+  <p><strong>Eligibility</strong> is configurable per seller: typically COD remitted and reconciled, delivery status terminal, and a hold period (e.g. 2 days after remittance) elapsed. Cycles supported: <span class="chip">daily</span> <span class="chip">weekly (day selectable)</span> <span class="chip">bi-weekly</span> <span class="chip">monthly</span> <span class="chip">on demand</span> <span class="chip">threshold-triggered</span>.</p>
+
+  <h4>Statement structure</h4>
+  <div class="scroller"><table>
+    <thead><tr><th>Section</th><th>Contents</th><th>Sign</th></tr></thead>
+    <tbody>
+      <tr><td>Collections</td><td>COD collected on delivered shipments in the window</td><td class="y">+</td></tr>
+      <tr><td>Seller margin</td><td>Seller uplift earned on delivered shipments</td><td class="y">+</td></tr>
+      <tr><td>Delivery charges</td><td>Charges on seller-paid shipments</td><td class="n">−</td></tr>
+      <tr><td>COD handling fees</td><td>Per-shipment COD fee</td><td class="n">−</td></tr>
+      <tr><td>Return charges</td><td>Return fees on RTO shipments</td><td class="n">−</td></tr>
+      <tr><td>Adjustments</td><td>Manual credits/debits with reason and approver</td><td class="p">±</td></tr>
+      <tr><td>Carry-forward</td><td>Unsettled balance from the previous cycle</td><td class="p">±</td></tr>
+      <tr><td><strong>Net payable</strong></td><td>Sum, floored at zero — negatives carry forward</td><td class="y">=</td></tr>
+    </tbody>
+  </table></div>
+
+  <p>Every statement is stored as an immutable PDF plus a CSV of line items, referenced from both the Seller App and the admin panel. A settlement can be reversed only by posting a compensating settlement, never by editing the original.</p>
+</section>
+
+<section id="s14">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 14</b> Engines</div>
+    <h2>Return management</h2>
+    <p>Four origins, one pipeline, configurable charging.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><span class="tag">Origin 01</span><h5>Failed delivery (RTO)</h5><p>Carrier exhausts its attempt policy. The most common return type and the one that drives return-fee revenue and seller friction in equal measure.</p></div>
+    <div class="card"><span class="tag">Origin 02</span><h5>Customer refusal / return request</h5><p>Recipient refuses at the door, or requests a return through the Customer App within the seller's return window.</p></div>
+    <div class="card"><span class="tag">Origin 03</span><h5>Seller-requested recall</h5><p>Seller cancels after dispatch — wrong item, price error, fraud suspicion. Charged at full outbound plus return.</p></div>
+    <div class="card"><span class="tag">Origin 04</span><h5>Carrier-initiated</h5><p>Undeliverable address, prohibited item, damage in transit, area suspension. Fee liability depends on cause and may be recovered from the carrier.</p></div>
+  </div>
+
+  <h3>Pipeline</h3>
+  <div class="flow">
+    <span class="node warn">DELIVERY_ATTEMPTED</span><span class="arw">→</span>
+    <span class="node">Seller decision window</span><span class="arw">→</span>
+    <span class="node">RETURN_REQUESTED</span><span class="arw">→</span>
+    <span class="node">RETURN_ACCEPTED</span><span class="arw">→</span>
+    <span class="node">RETURNING</span><span class="arw">→</span>
+    <span class="node hi">RETURNED (seller received)</span><span class="arw">→</span>
+    <span class="node">Fees posted &amp; closed</span>
+  </div>
+
+  <p>On the first <code>DELIVERY_ATTEMPTED</code> event the seller gets a push notification and an entry in their action queue with the carrier's failure reason. They have a configurable window (default 24 h) to choose: <strong>reattempt</strong> (same address), <strong>correct address</strong> (new address, may re-rate and charge a difference), or <strong>accept return</strong>. No response within the window applies the seller's configured default, and after the carrier's maximum attempts the return proceeds regardless.</p>
+
+  <h3>Charging</h3>
+  <div class="scroller"><table>
+    <thead><tr><th>Scenario</th><th>Outbound charge</th><th>Return charge</th><th>Configurable</th></tr></thead>
+    <tbody>
+      <tr><td>Delivered normally</td><td>Full</td><td>—</td><td>—</td></tr>
+      <tr><td>Failed, returned to seller</td><td>Full</td><td>% of outbound (default 60%)</td><td class="y">yes</td></tr>
+      <tr><td>Cancelled before pickup</td><td>Waived</td><td>—</td><td class="y">yes</td></tr>
+      <tr><td>Cancelled after pickup</td><td>Full</td><td>Full return leg</td><td class="y">yes</td></tr>
+      <tr><td>Carrier fault (damage, loss)</td><td>Waived + claim raised</td><td>Waived</td><td class="y">yes</td></tr>
+      <tr><td>Address correction, redelivered</td><td>Full + re-attempt fee</td><td>—</td><td class="y">yes</td></tr>
+    </tbody>
+  </table></div>
+
+  <p>Return charges post to the ledger as <code>seller_payable</code> debits and appear as deductions on the next settlement statement. Where the carrier is at fault, a claim record tracks recovery from the carrier separately so the seller is made whole immediately rather than waiting on the carrier's process.</p>
+
+  <p>The return leg gets its own carrier waybill stored in <code>external_tracking_numbers</code> with <code>type = RETURN</code>. The tracking number stays <code>AVC-2026-000458</code> throughout, so seller, customer and support are never split across two references.</p>
+</section>
+<section id="s15">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 15</b> Platform</div>
+    <h2>API architecture</h2>
+    <p>A modular monolith behind four audience-scoped API surfaces. Deployable as one service today, splittable along module boundaries when volume demands it.</p>
+  </div>
+
+  <div class="callout">
+    <h5>Monolith first, deliberately</h5>
+    <p>Microservices at launch would cost this team six months and buy nothing — the load does not justify it and the domain boundaries are not yet proven by real usage. The design instead enforces module boundaries <em>inside</em> one deployable: each module owns its tables, exposes a service interface, and communicates with other modules through that interface or through domain events. Extracting the carrier gateway or the ledger into its own service later is then a mechanical change, not a rewrite.</p>
+  </div>
+
+  <h3>API surfaces</h3>
+  <div class="scroller"><table>
+    <thead><tr><th>Surface</th><th>Base path</th><th>Consumer</th><th>Auth</th><th>Rate limit</th></tr></thead>
+    <tbody>
+      <tr><td>Public</td><td class="k">/v1/public/*</td><td>Tracking page, marketing site</td><td>None</td><td>30/min per IP</td></tr>
+      <tr><td>Customer</td><td class="k">/v1/customer/*</td><td>Customer app</td><td>JWT (customer)</td><td>120/min per user</td></tr>
+      <tr><td>Seller</td><td class="k">/v1/seller/*</td><td>Seller app</td><td>JWT (seller user) + scope</td><td>300/min per user</td></tr>
+      <tr><td>Admin</td><td class="k">/v1/admin/*</td><td>Admin SPA</td><td>JWT (admin) + MFA + permission</td><td>600/min per user</td></tr>
+      <tr><td>Partner</td><td class="k">/v1/partner/*</td><td>External sellers, Shopify/Woo plugins</td><td>API key + HMAC signature</td><td>Per-key quota</td></tr>
+      <tr><td>Webhooks in</td><td class="k">/hooks/courier/:slug</td><td>Carrier systems</td><td>Signature per carrier</td><td>Generous, burst-tolerant</td></tr>
+      <tr><td>Webhooks out</td><td class="k">seller-configured URL</td><td>Seller systems</td><td>Our HMAC signature</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Module map</h3>
+  <div class="stack">
+    <div class="layer"><div class="ly">Identity</div><div class="lb"><span class="chip">auth</span><span class="chip">users</span><span class="chip">roles &amp; permissions</span><span class="chip">sessions</span><span class="chip">otp</span></div></div>
+    <div class="layer"><div class="ly">Partners</div><div class="lb"><span class="chip">sellers</span><span class="chip">branches</span><span class="chip">staff</span><span class="chip">documents</span><span class="chip">customers</span><span class="chip">addresses</span></div></div>
+    <div class="layer"><div class="ly">Catalog</div><div class="lb"><span class="chip">couriers</span><span class="chip">services</span><span class="chip">zones</span><span class="chip">countries &amp; cities</span><span class="chip">weight slabs</span></div></div>
+    <div class="layer"><div class="ly">Commerce</div><div class="lb"><span class="chip go">pricing engine</span><span class="chip">plans</span><span class="chip">rules</span><span class="chip">quotes</span><span class="chip">charge lines</span></div></div>
+    <div class="layer"><div class="ly">Fulfilment</div><div class="lb"><span class="chip go">orders</span><span class="chip go">shipments</span><span class="chip">pickups</span><span class="chip">returns</span><span class="chip">labels</span></div></div>
+    <div class="layer"><div class="ly">Carrier</div><div class="lb"><span class="chip go">gateway</span><span class="chip">adapters</span><span class="chip">credential vault</span><span class="chip">api logs</span><span class="chip">circuit breaker</span></div></div>
+    <div class="layer"><div class="ly">Tracking</div><div class="lb"><span class="chip go">number engine</span><span class="chip go">event ingest</span><span class="chip">status mapper</span><span class="chip">state machine</span><span class="chip">poller</span></div></div>
+    <div class="layer"><div class="ly">Money</div><div class="lb"><span class="chip go">ledger</span><span class="chip">cod</span><span class="chip">reconciliation</span><span class="chip">settlements</span><span class="chip">wallet</span><span class="chip">payouts</span></div></div>
+    <div class="layer"><div class="ly">Platform</div><div class="lb"><span class="chip">notifications</span><span class="chip">templates</span><span class="chip">reports</span><span class="chip">audit</span><span class="chip">settings</span><span class="chip">files</span><span class="chip">search</span></div></div>
+  </div>
+
+  <h3>Cross-cutting conventions</h3>
+  <ul>
+    <li><strong>Versioning</strong> — path-versioned (<code>/v1</code>). Breaking changes ship as <code>/v2</code> with the old version supported for a published deprecation window; mobile apps additionally send <code>X-App-Version</code> so the server can force-upgrade clients below a configured floor.</li>
+    <li><strong>Envelope</strong> — success returns the resource directly; errors return <code>{ error: { code, message, details[], trace_id } }</code> with a machine-readable code the apps switch on, never a parsed message string.</li>
+    <li><strong>Pagination</strong> — cursor-based for feeds and event lists, offset for admin tables that need page numbers.</li>
+    <li><strong>Idempotency</strong> — all mutating POSTs accept <code>Idempotency-Key</code>; see §22.</li>
+    <li><strong>Money</strong> — every monetary value is transmitted as an integer minor unit plus an ISO-4217 currency code. No decimal strings, no floats.</li>
+    <li><strong>Time</strong> — stored and transmitted as UTC ISO-8601; rendered in the viewer's configured timezone.</li>
+    <li><strong>Domain events</strong> — modules publish events (<code>shipment.status_changed</code>, <code>cod.collected</code>, <code>seller.approved</code>) onto an internal bus; notifications, reports and the ledger subscribe. This is what keeps the order module from knowing about SMS templates.</li>
+    <li><strong>Contracts</strong> — OpenAPI generated from source; typed clients generated for the admin SPA and both mobile apps so a backend change breaks the build rather than production.</li>
+  </ul>
+</section>
+
+<section id="s16">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 16</b> Platform</div>
+    <h2>Data model</h2>
+    <p>The entity relationships that matter, in prose. The full column-level reference follows in §17.</p>
+  </div>
+
+  <h3>Core spine</h3>
+<pre><b>seller</b> 1──n <b>branch</b> 1──n <b>branch_staff</b> n──1 <b>user</b>
+   │                │
+   │                └──n <b>pickup_location</b>
+   │
+   └──1 <b>seller_pricing</b> n──1 <b>pricing_plan</b> 1──n <b>pricing_rule</b>
+   │
+   └──n <b>order</b> 1──1 <b>shipment</b> 1──1 <b>tracking_number</b>   <span class="c">← master identifier</span>
+              │           │
+              │           ├──n <b>external_tracking_number</b>  <span class="c">(carrier AWBs)</span>
+              │           ├──n <b>charge_line</b>               <span class="c">(frozen quote)</span>
+              │           ├──n <b>tracking_event</b>            <span class="c">(normalised)</span>
+              │           ├──n <b>raw_carrier_event</b>         <span class="c">(immutable)</span>
+              │           ├──n <b>shipment_label</b>
+              │           ├──0..1 <b>cod_transaction</b>
+              │           └──0..n <b>return_request</b>
+              │
+              ├──1 <b>customer</b> ──n <b>address</b>
+              └──1 <b>courier_service</b> n──1 <b>courier</b></pre>
+
+  <h3>Relationship notes</h3>
+  <dl class="tbl-def">
+    <dt>order ↔ shipment</dt>
+    <dd>One-to-one at launch, modelled as one-to-many. <em>Why:</em> multi-piece consignments (one order, three parcels each with its own tracking number) are a near-certain phase-2 requirement, and splitting the tables later is far more expensive than carrying the join now.</dd>
+    <dt>shipment ↔ tracking_number</dt>
+    <dd>One-to-one, with the tracking number as its own table rather than a column. <em>Why:</em> the number must be allocatable and reservable independently of the shipment row, unique across the whole platform including future multi-company operation, and protected from cascade deletion.</dd>
+    <dt>shipment ↔ external_tracking_number</dt>
+    <dd>One-to-many with <code>type</code> (AWB, RETURN, PICKUP_REF) and <code>is_active</code>. <em>Why:</em> rebooking with a backup carrier and return legs each produce a new carrier reference while our number stays fixed.</dd>
+    <dt>shipment ↔ charge_line</dt>
+    <dd>One-to-many, immutable. Each line carries <code>type</code> (COURIER_COST, PLATFORM_MARGIN, SELLER_MARGIN, COD_FEE, RETURN_FEE, TAX…), <code>amount_minor</code>, <code>currency</code>, <code>payer</code>, <code>payee</code> and the <code>pricing_rule_id</code> that produced it.</dd>
+    <dt>courier ↔ courier_credential</dt>
+    <dd>One-to-many keyed by environment (sandbox/production). Secret columns are encrypted at rest with an application-level key and are never selected by default — the ORM model excludes them unless explicitly requested by the vault service.</dd>
+    <dt>ledger_entry</dt>
+    <dd>Append-only, double-entry, references any source object polymorphically (<code>source_type</code>, <code>source_id</code>). <em>Why:</em> COD, settlements, wallet top-ups, adjustments and return fees are all the same primitive; a single table makes reconciliation and reporting one query instead of six.</dd>
+    <dt>audit_log</dt>
+    <dd>Append-only, references actor, entity, action, old value, new value, IP, user agent and request trace id. Written by an ORM subscriber rather than by hand at each call site, so coverage is structural.</dd>
+    <dt>company_id</dt>
+    <dd>Present on every tenant-scoped table from day one, defaulted to 1 and indexed as the leading column of composite indexes. <em>Why:</em> multi-company operation is on the roadmap (§28) and adding a tenant key to a live schema with millions of rows is a multi-week migration.</dd>
+  </dl>
+
+  <h3>Indexing strategy</h3>
+  <ul>
+    <li>Unique on <code>tracking_numbers.number</code>; unique on <code>(courier_id, awb)</code> in <code>external_tracking_numbers</code>.</li>
+    <li>Composite <code>(company_id, seller_id, created_at DESC)</code> and <code>(company_id, status, created_at DESC)</code> on shipments — the two dominant list queries.</li>
+    <li>Composite <code>(shipment_id, occurred_at DESC)</code> on tracking events; partial index on non-terminal shipments for the poller.</li>
+    <li>Trigram index on recipient phone and name for admin search; a dedicated search index (§23) once volume exceeds a few million rows.</li>
+    <li><code>tracking_events</code>, <code>raw_carrier_events</code>, <code>courier_api_logs</code> and <code>audit_logs</code> are partitioned monthly with a retention policy — these four tables will otherwise dominate the database within a year.</li>
+  </ul>
+</section>
+
+<section id="s17">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 17</b> Platform</div>
+    <h2>Table reference</h2>
+    <p>58 tables across nine domains. Key columns shown; every table also carries <code>id</code>, <code>company_id</code>, <code>created_at</code>, <code>updated_at</code> and, where appropriate, <code>deleted_at</code> and <code>created_by</code>.</p>
+  </div>
+
+  <h4>Identity &amp; access — 9 tables</h4>
+  <div class="scroller"><table>
+    <thead><tr><th>Table</th><th>Key columns</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="k">users</td><td class="mono">email, phone, password_hash, type, status, mfa_secret, last_login_at</td><td>One table for every human; <code>type</code> = ADMIN / SELLER_USER / CUSTOMER</td></tr>
+      <tr><td class="k">roles</td><td class="mono">slug, name, is_system, scope_type</td><td>Rows, not enums</td></tr>
+      <tr><td class="k">permissions</td><td class="mono">slug, resource, action, is_restricted</td><td><code>is_restricted</code> drives the hard deny list</td></tr>
+      <tr><td class="k">role_permissions</td><td class="mono">role_id, permission_id</td><td>—</td></tr>
+      <tr><td class="k">user_roles</td><td class="mono">user_id, role_id, scope_type, scope_id</td><td>Scope binds a role to a seller/branch/country</td></tr>
+      <tr><td class="k">sessions</td><td class="mono">user_id, refresh_token_hash, device_id, ip, ua, expires_at, revoked_at</td><td>One row per device; enables remote logout</td></tr>
+      <tr><td class="k">otp_codes</td><td class="mono">target, channel, code_hash, purpose, attempts, expires_at, consumed_at</td><td>Hashed, attempt-limited</td></tr>
+      <tr><td class="k">api_keys</td><td class="mono">owner_type, owner_id, key_prefix, secret_hash, scopes, quota, last_used_at</td><td>Partner API</td></tr>
+      <tr><td class="k">login_activity</td><td class="mono">user_id, ip, ua, result, reason, at</td><td>Feeds lockout &amp; anomaly alerts</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Sellers &amp; customers — 8 tables</h4>
+  <div class="scroller"><table>
+    <thead><tr><th>Table</th><th>Key columns</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="k">sellers</td><td class="mono">business_name, owner_name, phone, email, reg_no, status, approved_by, approved_at, settlement_cycle, cod_mode, risk_limit_minor</td><td>Status: PENDING/APPROVED/REJECTED/SUSPENDED/DISABLED</td></tr>
+      <tr><td class="k">seller_documents</td><td class="mono">seller_id, type, file_id, status, reviewed_by, reject_reason</td><td>NIC, BR, bank proof</td></tr>
+      <tr><td class="k">seller_bank_accounts</td><td class="mono">seller_id, bank, branch, account_no_enc, holder, is_primary, verified_at</td><td>Account number encrypted</td></tr>
+      <tr><td class="k">branches</td><td class="mono">seller_id, name, address_id, phone, lat, lng, hours_json, manager_user_id, is_active</td><td>—</td></tr>
+      <tr><td class="k">branch_staff</td><td class="mono">branch_id, user_id, role_id, is_active</td><td>—</td></tr>
+      <tr><td class="k">pickup_locations</td><td class="mono">branch_id, label, address_id, contact, default_window</td><td>A branch may have several</td></tr>
+      <tr><td class="k">customers</td><td class="mono">phone, name, email, is_registered, blocked_at</td><td>Created implicitly on first shipment, upgraded on registration</td></tr>
+      <tr><td class="k">addresses</td><td class="mono">owner_type, owner_id, line1, line2, city_id, district, postal_code, country_id, lat, lng, is_default</td><td>Polymorphic owner</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Carrier network — 9 tables</h4>
+  <div class="scroller"><table>
+    <thead><tr><th>Table</th><th>Key columns</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="k">couriers</td><td class="mono">name, slug, logo_file_id, integration_type, is_active, priority, is_default, backup_courier_id, breaker_state, disclose_to_customer</td><td><code>integration_type</code> = API / MANUAL</td></tr>
+      <tr><td class="k">courier_services</td><td class="mono">courier_id, code, name, scope, transit_min_h, transit_max_h, supports_cod, supports_return, max_weight_g, max_value_minor</td><td><code>scope</code> = DOMESTIC / INTERNATIONAL</td></tr>
+      <tr><td class="k">courier_credentials</td><td class="mono">courier_id, environment, api_key_enc, api_secret_enc, account_id_enc, username_enc, password_enc, token_cache, rotated_at</td><td>Encrypted, write-only from the UI</td></tr>
+      <tr><td class="k">courier_endpoints</td><td class="mono">courier_id, environment, operation, method, path, headers_json, request_map, response_map, timeout_ms, retry_policy</td><td>Config-driven generic REST adapter</td></tr>
+      <tr><td class="k">courier_zones</td><td class="mono">courier_id, code, name, country_id</td><td>Carrier-specific zoning</td></tr>
+      <tr><td class="k">courier_zone_cities</td><td class="mono">courier_zone_id, city_id, postal_from, postal_to</td><td>Zone membership</td></tr>
+      <tr><td class="k">courier_serviceability</td><td class="mono">courier_service_id, origin_zone_id, dest_zone_id, is_serviceable, cod_allowed, max_weight_g</td><td>The gate before quoting</td></tr>
+      <tr><td class="k">courier_status_map</td><td class="mono">courier_id, raw_code, raw_text_pattern, internal_status, is_terminal, priority</td><td>§11</td></tr>
+      <tr><td class="k">courier_api_logs</td><td class="mono">courier_id, operation, shipment_id, request_redacted, response, http_status, latency_ms, error_code, at</td><td>Partitioned monthly</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Pricing — 7 tables</h4>
+  <div class="scroller"><table>
+    <thead><tr><th>Table</th><th>Key columns</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="k">pricing_plans</td><td class="mono">name, code, is_default, max_seller_margin_minor, settlement_cycle, is_active</td><td>Standard / Premium / Enterprise / custom</td></tr>
+      <tr><td class="k">rate_cards</td><td class="mono">courier_id, plan_id, version, effective_from, effective_to, status, published_by</td><td>Versioned; draft → published</td></tr>
+      <tr><td class="k">pricing_rules</td><td class="mono">rate_card_id, seller_id?, branch_id?, courier_service_id?, zone_id?, country_id?, weight_slab_id?, base_minor, per_unit_minor, unit_g, specificity</td><td>Nullable dimensions drive specificity scoring</td></tr>
+      <tr><td class="k">margin_rules</td><td class="mono">scope_type, scope_id, party, mode, flat_minor, percent_bp, min_minor, max_minor</td><td><code>party</code> = PLATFORM / SELLER; <code>percent_bp</code> in basis points</td></tr>
+      <tr><td class="k">fee_rules</td><td class="mono">scope_type, scope_id, fee_type, mode, flat_minor, percent_bp, min_minor, max_minor</td><td>COD, return, pickup, insurance, packaging, fuel</td></tr>
+      <tr><td class="k">seller_pricing</td><td class="mono">seller_id, plan_id, effective_from, effective_to, assigned_by</td><td>Plan assignment history</td></tr>
+      <tr><td class="k">quotes</td><td class="mono">request_hash, seller_id, payload_json, options_json, expires_at</td><td>Short-lived; a chosen quote is copied to charge_lines</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Orders, shipments &amp; tracking — 12 tables</h4>
+  <div class="scroller"><table>
+    <thead><tr><th>Table</th><th>Key columns</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="k">orders</td><td class="mono">seller_id, branch_id, customer_id, seller_reference, status, cod_amount_minor, currency, notes, created_by</td><td>Seller-facing intent</td></tr>
+      <tr><td class="k">shipments</td><td class="mono">order_id, tracking_number_id, courier_id, courier_service_id, status, status_rank, weight_g, dims_cm, declared_value_minor, cod_amount_minor, pickup_location_id, dest_address_id, eta_at, delivered_at, attempts</td><td>The operational record</td></tr>
+      <tr><td class="k">tracking_numbers</td><td class="mono">number (unique), prefix, year, sequence, issued_at, shipment_id</td><td>Master identifier; update-blocked by trigger</td></tr>
+      <tr><td class="k">external_tracking_numbers</td><td class="mono">shipment_id, courier_id, awb, type, is_active, label_file_id, raw_response</td><td>AWB / RETURN / PICKUP_REF</td></tr>
+      <tr><td class="k">charge_lines</td><td class="mono">shipment_id, type, amount_minor, currency, payer, payee, pricing_rule_id, is_reversal</td><td>Immutable frozen quote</td></tr>
+      <tr><td class="k">tracking_events</td><td class="mono">shipment_id, internal_status, rank, description, location, city_id, occurred_at, received_at, source, is_customer_visible</td><td>Normalised timeline; partitioned</td></tr>
+      <tr><td class="k">raw_carrier_events</td><td class="mono">shipment_id?, courier_id, awb, raw_payload, content_hash, signature_ok, processed_at, map_result</td><td>Immutable audit &amp; replay source</td></tr>
+      <tr><td class="k">shipment_labels</td><td class="mono">shipment_id, file_id, format, version, rendered_at, printed_count, last_printed_by</td><td>Reprints are logged</td></tr>
+      <tr><td class="k">pickup_requests</td><td class="mono">branch_id, courier_id, window_from, window_to, status, courier_ref, manifest_file_id</td><td>—</td></tr>
+      <tr><td class="k">pickup_request_items</td><td class="mono">pickup_request_id, shipment_id</td><td>—</td></tr>
+      <tr><td class="k">manual_booking_tasks</td><td class="mono">shipment_id, courier_id, status, assigned_to, sla_due_at, completed_at</td><td>Work queue for manual carriers</td></tr>
+      <tr><td class="k">return_requests</td><td class="mono">shipment_id, origin, reason_code, reason_text, status, requested_by, accepted_at, received_at, fee_charged_minor, carrier_at_fault</td><td>§14</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Money — 7 tables</h4>
+  <div class="scroller"><table>
+    <thead><tr><th>Table</th><th>Key columns</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="k">ledger_accounts</td><td class="mono">code, type, owner_type, owner_id, currency</td><td>Per-seller and per-carrier sub-accounts</td></tr>
+      <tr><td class="k">ledger_entries</td><td class="mono">txn_id, debit_account_id, credit_account_id, amount_minor, currency, source_type, source_id, posted_at, memo</td><td>Append-only, balanced by construction</td></tr>
+      <tr><td class="k">cod_transactions</td><td class="mono">shipment_id, courier_id, expected_minor, collected_minor, status, collected_at, remittance_id, variance_minor, dispute_id</td><td>§13</td></tr>
+      <tr><td class="k">cod_remittances</td><td class="mono">courier_id, reference, received_minor, received_at, file_id, matched_count, unmatched_count, status</td><td>Import + reconciliation</td></tr>
+      <tr><td class="k">settlements</td><td class="mono">seller_id, cycle, period_from, period_to, gross_minor, deductions_minor, adjustments_minor, net_minor, status, approved_by, paid_at, statement_file_id</td><td>Immutable once approved</td></tr>
+      <tr><td class="k">settlement_items</td><td class="mono">settlement_id, shipment_id?, type, amount_minor, description</td><td>Statement lines</td></tr>
+      <tr><td class="k">adjustments</td><td class="mono">seller_id, amount_minor, direction, reason_code, note, requested_by, approved_by</td><td>Two-person rule above a threshold</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Geography &amp; catalog — 5 tables</h4>
+  <div class="scroller"><table>
+    <thead><tr><th>Table</th><th>Key columns</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="k">countries</td><td class="mono">iso2, iso3, name, currency, dial_code, is_active, weight_unit, address_format, timezone</td><td>Multi-country readiness</td></tr>
+      <tr><td class="k">cities</td><td class="mono">country_id, district, name, postal_prefix, lat, lng, is_active</td><td>District is the Sri Lankan admin level</td></tr>
+      <tr><td class="k">zones</td><td class="mono">country_id, code, name</td><td>Platform-level zones (distinct from carrier zones)</td></tr>
+      <tr><td class="k">weight_slabs</td><td class="mono">from_g, to_g, label, sort</td><td>Shared across rate cards</td></tr>
+      <tr><td class="k">currencies</td><td class="mono">code, symbol, minor_unit, rate_to_base, rate_updated_at</td><td>Rates snapshotted onto shipments</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Platform services — 8 tables</h4>
+  <div class="scroller"><table>
+    <thead><tr><th>Table</th><th>Key columns</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td class="k">notification_templates</td><td class="mono">event, channel, locale, subject, body, variables_json, is_active, version</td><td>Editable by Super Admin</td></tr>
+      <tr><td class="k">notification_rules</td><td class="mono">event, audience, channel, is_enabled, throttle_seconds</td><td>Event × audience × channel matrix</td></tr>
+      <tr><td class="k">notifications</td><td class="mono">user_id?, customer_id?, event, channel, target, payload, status, provider_ref, error, sent_at, read_at</td><td>Delivery log + in-app inbox</td></tr>
+      <tr><td class="k">device_tokens</td><td class="mono">user_id, platform, token, app, is_active, last_seen_at</td><td>Separate rows per app (seller / customer)</td></tr>
+      <tr><td class="k">files</td><td class="mono">bucket, key, mime, size, checksum, owner_type, owner_id, is_public, scanned_at</td><td>All uploads go through here</td></tr>
+      <tr><td class="k">system_settings</td><td class="mono">key, value_json, type, is_secret, updated_by</td><td>Typed key-value with validation schema</td></tr>
+      <tr><td class="k">audit_logs</td><td class="mono">actor_user_id, actor_role, entity_type, entity_id, action, old_json, new_json, ip, ua, trace_id, at</td><td>Append-only, partitioned</td></tr>
+      <tr><td class="k">idempotency_keys</td><td class="mono">key, user_id, endpoint, request_hash, response_snapshot, status, expires_at</td><td>§22</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Recommended additions beyond the original list</h4>
+  <div class="chips">
+    <span class="chip go">charge_lines</span><span class="chip go">ledger_accounts</span><span class="chip go">ledger_entries</span>
+    <span class="chip go">quotes</span><span class="chip go">rate_cards</span><span class="chip go">margin_rules</span><span class="chip go">fee_rules</span>
+    <span class="chip go">raw_carrier_events</span><span class="chip go">manual_booking_tasks</span><span class="chip go">courier_endpoints</span>
+    <span class="chip go">courier_serviceability</span><span class="chip go">cod_remittances</span><span class="chip go">adjustments</span>
+    <span class="chip go">idempotency_keys</span><span class="chip go">device_tokens</span><span class="chip go">files</span>
+    <span class="chip go">sessions</span><span class="chip go">login_activity</span><span class="chip go">api_keys</span>
+    <span class="chip go">pickup_requests</span><span class="chip go">shipment_labels</span><span class="chip go">currencies</span>
+  </div>
+  <p>Each of these solves a problem the original table list would otherwise push into application code or spreadsheets: price explainability, financial correctness, carrier auditability, manual-carrier operations, retry safety, and file governance.</p>
+</section>
+<section id="s18">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 18</b> Platform</div>
+    <h2>Endpoint reference</h2>
+    <p>The principal routes per surface. Not exhaustive, but complete enough to size the work and to write the OpenAPI contract from.</p>
+  </div>
+
+  <div class="ep">
+    <div class="ep-grp">Public — no auth, rate limited</div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/public/track/:trackingNumber <small>reduced timeline</small></span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/public/track/subscribe <small>SMS/email updates for a parcel</small></span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/public/countries · /cities · /couriers <small>reference data</small></span></div>
+  </div>
+
+  <div class="ep">
+    <div class="ep-grp">Auth — all surfaces</div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/auth/otp/request</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/auth/otp/verify</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/auth/login</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/auth/refresh</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/auth/logout · /logout-all</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/auth/password/forgot · /reset · /change</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/auth/mfa/enroll · /verify <small>admin only</small></span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/auth/me <small>identity + permission list</small></span></div>
+  </div>
+
+  <div class="ep">
+    <div class="ep-grp">Seller app</div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/seller/register · /documents</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/seller/dashboard?branch_id=&amp;range=</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/seller/quotes <small>rate comparison</small></span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/seller/orders <small>Idempotency-Key required</small></span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/seller/orders?status=&amp;branch=&amp;from=&amp;to=&amp;q=</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/seller/shipments/:trackingNumber</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/seller/shipments/:tn/cancel</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/seller/shipments/:tn/label?format=pdf|zpl</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/seller/shipments/:tn/label/reprint</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/seller/orders/bulk <small>CSV import</small></span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/seller/pickups <small>create request</small></span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/seller/pickups/:id/manifest</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/seller/returns · POST /returns/:id/decision</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/seller/cod?status=&amp;from=&amp;to=</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/seller/settlements · /settlements/:id · /:id/statement.pdf</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/seller/wallet · POST /wallet/topup</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/seller/branches · POST · PATCH · DELETE</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/seller/staff · POST /staff/invite · PATCH /staff/:id</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/seller/reports/:type?format=csv|xlsx|pdf</span></div>
+  </div>
+
+  <div class="ep">
+    <div class="ep-grp">Customer app</div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/customer/shipments <small>linked by verified phone</small></span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/customer/shipments/:trackingNumber</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/customer/shipments/:tn/timeline</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/customer/shipments/:tn/issues <small>report a problem</small></span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/customer/shipments/:tn/redelivery-request</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/customer/addresses · POST · PATCH · DELETE</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/customer/notifications · POST /:id/read</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/customer/devices <small>push token registration</small></span></div>
+  </div>
+
+  <div class="ep">
+    <div class="ep-grp">Admin — permission-gated per route</div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/dashboard/:board</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/search?q= <small>tracking no, AWB, phone, seller ref</small></span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/orders · /shipments · /shipments/:tn</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/admin/shipments/:tn/status <small>force update + reason</small></span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/admin/shipments/:tn/awb <small>manual AWB entry</small></span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/admin/shipments/:tn/rebook <small>switch carrier</small></span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/manual-bookings <small>work queue</small></span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/sellers · POST /:id/approve · /reject · /suspend</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/admin/sellers/:id/impersonate <small>time-boxed, audited</small></span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/couriers · POST · PATCH · DELETE</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/admin/couriers/:id/credentials <small>write-only</small></span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/admin/couriers/:id/test-connection</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/couriers/:id/api-logs</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/status-mappings · POST · /unmapped</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/pricing/plans · /rules · /rate-cards</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/admin/pricing/rate-cards/:id/publish</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/admin/pricing/simulate</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/cod · /cod/ageing · /cod/disputes</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/admin/cod/remittances <small>import file</small></span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/admin/cod/remittances/:id/reconcile</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/admin/settlements/run · /:id/approve · /:id/mark-paid</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/admin/adjustments</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/returns · POST /:id/approve · /waive-fee</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/geo/countries · /cities · /zones · /weight-slabs</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/notifications/templates · PATCH · /rules</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/users · /roles · /permissions · POST /roles/:id/permissions</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/reports/:type?format=</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/settings · PATCH /settings/:key</span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/admin/audit-logs?entity=&amp;actor=&amp;from=&amp;to=</span></div>
+  </div>
+
+  <div class="ep">
+    <div class="ep-grp">Integrations</div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/hooks/courier/:courierSlug <small>signature-verified, returns 202 immediately</small></span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/partner/shipments <small>external seller API, key + HMAC</small></span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/v1/partner/shipments/:trackingNumber</span></div>
+    <div class="ep-row"><span class="m post">POST</span><span class="u">/v1/partner/webhooks <small>register seller callback URL</small></span></div>
+    <div class="ep-row"><span class="m get">GET</span><span class="u">/health · /health/deep · /metrics</span></div>
+  </div>
+</section>
+
+<section id="s19">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 19</b> Platform</div>
+    <h2>Notification architecture</h2>
+    <p>One event bus, four channels, a template registry, and a matrix that decides who hears what.</p>
+  </div>
+
+  <div class="flow">
+    <span class="node">Domain event</span><span class="arw">→</span>
+    <span class="node">Rule matrix lookup</span><span class="arw">→</span>
+    <span class="node">Audience resolution</span><span class="arw">→</span>
+    <span class="node">Template render (locale)</span><span class="arw">→</span>
+    <span class="node hi">Channel adapter</span><span class="arw">→</span>
+    <span class="node">Provider</span><span class="arw">→</span>
+    <span class="node">Delivery receipt</span>
+  </div>
+
+  <h3>Channels</h3>
+  <div class="grid2">
+    <div class="card"><span class="tag">Channel</span><h5>Push — FCM + APNs</h5><p>Primary channel for both apps. Separate token pools per app so a customer's device never receives seller notifications. Silent data pushes refresh the tracking timeline in the background.</p></div>
+    <div class="card"><span class="tag">Channel</span><h5>SMS</h5><p>The channel that actually reaches Sri Lankan recipients who have no app. Provider abstracted behind an interface with per-country routing, sender-ID configuration, DLR handling and cost tracking per message.</p></div>
+    <div class="card"><span class="tag">Channel</span><h5>Email</h5><p>Statements, receipts, account and compliance mail. Transactional templates with a shared layout; attachments pulled from the file store by signed URL.</p></div>
+    <div class="card"><span class="tag">Channel</span><h5>In-app inbox</h5><p>Every notification is persisted regardless of channel, so the apps have a durable, read-stateful record. This is also the fallback surface when push is blocked.</p></div>
+  </div>
+  <p>WhatsApp Business is designed for but not built in phase 1: it is an additional row in the channel enum and one adapter class, with template pre-approval handled through the same template registry.</p>
+
+  <h3>Event × audience matrix</h3>
+  <div class="scroller"><table>
+    <thead><tr><th>Event</th><th>Customer</th><th>Seller</th><th>Admin</th></tr></thead>
+    <tbody>
+      <tr><td class="k">order.created</td><td>SMS + push</td><td>in-app</td><td>—</td></tr>
+      <tr><td class="k">shipment.pickup_requested</td><td>—</td><td>push</td><td>—</td></tr>
+      <tr><td class="k">shipment.picked_up</td><td>SMS + push</td><td>push</td><td>—</td></tr>
+      <tr><td class="k">shipment.in_transit</td><td>push</td><td>—</td><td>—</td></tr>
+      <tr><td class="k">shipment.out_for_delivery</td><td>SMS + push</td><td>push</td><td>—</td></tr>
+      <tr><td class="k">shipment.delivery_attempted</td><td>SMS + push</td><td>SMS + push</td><td>—</td></tr>
+      <tr><td class="k">shipment.delivered</td><td>SMS + push</td><td>push</td><td>—</td></tr>
+      <tr><td class="k">shipment.failed</td><td>SMS</td><td>SMS + push + email</td><td>dashboard</td></tr>
+      <tr><td class="k">return.initiated / received</td><td>push</td><td>push + email</td><td>—</td></tr>
+      <tr><td class="k">cod.remitted</td><td>—</td><td>push</td><td>—</td></tr>
+      <tr><td class="k">settlement.paid</td><td>—</td><td>push + email + statement</td><td>—</td></tr>
+      <tr><td class="k">seller.approved / rejected</td><td>—</td><td>SMS + email</td><td>—</td></tr>
+      <tr><td class="k">courier.api_down</td><td>—</td><td>—</td><td>email + dashboard alert</td></tr>
+      <tr><td class="k">cod.exposure_breach</td><td>—</td><td>—</td><td>email + dashboard alert</td></tr>
+      <tr><td class="k">status.unmapped</td><td>—</td><td>—</td><td>dashboard queue</td></tr>
+    </tbody>
+  </table></div>
+  <p>Every cell in this matrix is a database row Super Admin can flip. The table above is the shipped default, not a constraint.</p>
+
+  <h3>Controls</h3>
+  <ul>
+    <li><strong>Throttling</strong> — per event and recipient, so a carrier replaying fifty transit scans does not send fifty messages. Configurable window with last-write-wins collapsing.</li>
+    <li><strong>Quiet hours</strong> — non-urgent notifications queue outside configured hours in the recipient's timezone; delivery-critical ones (out for delivery, attempted) override.</li>
+    <li><strong>Preferences</strong> — per-user, per-event, per-channel opt-out, with a small set of transactional messages that cannot be disabled.</li>
+    <li><strong>Templates</strong> — versioned, locale-aware (Sinhala, Tamil, English at launch), with a declared variable list validated at save time so a template referencing a missing variable cannot be published.</li>
+    <li><strong>Cost</strong> — SMS is the single largest variable operating cost. Every send records provider, segments and cost; a report shows cost per shipment per seller so pricing can absorb it.</li>
+  </ul>
+</section>
+
+<section id="s20">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 20</b> Platform</div>
+    <h2>Security architecture</h2>
+    <p>The platform holds courier credentials, seller bank details, customer addresses and other people's cash. Security is a first-class module, not a checklist at the end.</p>
+  </div>
+
+  <h3>Authentication</h3>
+  <ul>
+    <li><strong>Tokens</strong> — short-lived access JWT (15 min) carrying user id, type, roles and scope; long-lived refresh token (30 days, sliding) stored server-side as a hash in <code>sessions</code> so it can be revoked. Refresh rotation with reuse detection: a replayed refresh token invalidates the whole session family and raises an alert.</li>
+    <li><strong>Storage</strong> — refresh tokens in iOS Keychain / Android Keystore, never in shared preferences. Admin SPA uses an httpOnly, SameSite=Strict cookie for refresh and keeps the access token in memory only.</li>
+    <li><strong>Passwords</strong> — Argon2id (fallback bcrypt cost 12), minimum length policy, breach-list check on set, no forced rotation.</li>
+    <li><strong>OTP</strong> — 6 digits, hashed at rest, 5-minute expiry, 5-attempt lock, per-phone and per-IP rate limits, and a resend cooldown. OTP is a common fraud and cost vector; treat abuse limits as mandatory.</li>
+    <li><strong>MFA</strong> — TOTP required for every admin account, no exceptions, enforced at login rather than optionally per user.</li>
+    <li><strong>Device binding</strong> — mobile sessions bound to a device id; a new device triggers re-verification for seller accounts.</li>
+  </ul>
+
+  <h3>Authorisation</h3>
+  <p>Three layers, all server-side, described in §07: route-level permission guards, query-level scope injection, and response-level field redaction. The client's permission list is a rendering hint and is never trusted. Object-level checks are explicit — "can this seller user read shipment X" is answered by ownership comparison, not by the presence of a permission.</p>
+
+  <h3>Secrets &amp; credentials</h3>
+  <div class="callout crit">
+    <h5>Courier credentials are the crown jewels</h5>
+    <p>A leaked carrier API key lets an attacker create shipments at the platform's expense. Controls: encrypted at rest with envelope encryption (data key per row, master key in a KMS or a key file outside the repository); never returned by any API, ever, in any form — the admin UI shows only a masked prefix and last-used timestamp; write-only form fields; decryption confined to the carrier gateway process; every read of the vault logged with actor and purpose; rotation supported without downtime by keeping the previous credential valid during a window.</p>
+  </div>
+
+  <h3>Application hardening</h3>
+  <div class="grid2">
+    <div class="card"><span class="tag">Input</span><h5>Validation &amp; injection</h5><ul><li>Schema validation on every request body, query and param at the edge</li><li>Parameterised queries only; raw SQL requires review and is linted against</li><li>Output encoding and a strict CSP on the admin SPA</li><li>CSRF tokens for any cookie-authenticated route</li><li>Strict CORS allow-list per surface</li></ul></div>
+    <div class="card"><span class="tag">Abuse</span><h5>Rate limiting &amp; lockout</h5><ul><li>Tiered limits per surface (§15), plus per-endpoint limits on auth and OTP</li><li>Progressive lockout on failed login, alert on distributed attempts</li><li>Public tracking endpoint limited and cached to prevent enumeration; tracking numbers are sequential and therefore guessable, so the public payload is deliberately reduced</li></ul></div>
+    <div class="card"><span class="tag">Files</span><h5>Upload safety</h5><ul><li>Type allow-list by magic bytes, not extension</li><li>Size caps, virus scan before the file becomes readable</li><li>Stored outside the web root in object storage with random keys</li><li>Served only by short-lived signed URLs</li><li>Images re-encoded to strip metadata</li></ul></div>
+    <div class="card"><span class="tag">Data</span><h5>Protection</h5><ul><li>TLS 1.2+ everywhere, HSTS, certificate pinning in both mobile apps</li><li>Encryption at rest for the database and object store</li><li>Column-level encryption for bank account numbers and NIC data</li><li>PII masking in logs by a serialiser allow-list</li><li>Retention policy per table with automated purge</li></ul></div>
+  </div>
+
+  <h3>Audit</h3>
+  <p>Written by an ORM subscriber so coverage does not depend on developers remembering. Every entry records actor, role, entity, action, full old and new JSON, IP, user agent, and the request trace id that links it to API logs. Configuration changes, pricing edits, credential access, settlement approvals, permission grants, impersonation and forced status updates are flagged as <em>sensitive</em> and additionally surface in a dedicated Super Admin feed.</p>
+<pre><b>2026-08-27 14:22:07 UTC</b>  actor=<b>admin:3 (Super Admin)</b>  ip=203.0.113.42
+action=<b>courier.credentials.updated</b>  entity=courier:7 (DHL Express LK)
+old={"api_key":"***REDACTED***","environment":"sandbox"}
+new={"api_key":"***REDACTED***","environment":"production"}
+trace=<span class="g">01J9F2K7QX3ZR8TVWY4A6BCDEF</span>  <span class="c">→ "Super Admin changed Courier DHL API configuration"</span></pre>
+
+  <h3>Operational security</h3>
+  <ul>
+    <li>Backups: nightly full plus continuous WAL archiving, 30-day point-in-time recovery, encrypted, stored in a separate account, and <strong>restore-tested monthly</strong> — an untested backup is not a backup.</li>
+    <li>Environments fully separated (dev / staging / production) with no production data in lower environments; anonymised seed data instead.</li>
+    <li>Dependency and container scanning in CI; secrets scanning on every commit.</li>
+    <li>Least-privilege database roles: the application user cannot drop tables or read the credential vault columns without the vault role.</li>
+    <li>Incident runbook with defined severities, an on-call rotation, and a breach-notification procedure.</li>
+  </ul>
+</section>
+<section id="s21">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 21</b> Platform</div>
+    <h2>Shipping label service</h2>
+    <p>A rendering service, not a feature bolted onto the order module. Labels are generated server-side, stored once, and served by signed URL.</p>
+  </div>
+
+  <h3>Pipeline</h3>
+  <div class="flow">
+    <span class="node">Shipment created</span><span class="arw">→</span>
+    <span class="node">Label job queued</span><span class="arw">→</span>
+    <span class="node">Template selected</span><span class="arw">→</span>
+    <span class="node">Barcode + QR encoded</span><span class="arw">→</span>
+    <span class="node hi">HTML → PDF (headless Chromium)</span><span class="arw">→</span>
+    <span class="node">Stored in object store</span><span class="arw">→</span>
+    <span class="node">Signed URL to seller</span>
+  </div>
+
+  <p>Rendering server-side rather than in the app guarantees that a label printed from an Android phone, an iPhone and the admin panel are byte-identical. Labels are immutable once rendered; a change that would alter a label (address correction, carrier switch) produces a new version with an incremented version number, and the old version is retained for dispute evidence.</p>
+
+  <h3>Label anatomy — 4×6 inch thermal</h3>
+  <div class="scroller"><table>
+    <thead><tr><th>Zone</th><th>Contents</th><th>Rationale</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Header</td><td>Platform logo, platform name, service name, print timestamp</td><td>Brand ownership of the parcel</td></tr>
+      <tr><td class="k">Primary</td><td><strong>Code128 barcode of AVC-2026-000458</strong> with the number in large human-readable type beneath</td><td>The scannable master identifier — largest element on the label</td></tr>
+      <tr><td class="k">QR block</td><td>QR encoding the tracking number string only</td><td>String, not a URL — so the code survives a domain change and works with any scanner app</td></tr>
+      <tr><td class="k">Recipient</td><td>Name, phone, full delivery address, city, district, postal code, country</td><td>Largest text block after the barcode; riders read this first</td></tr>
+      <tr><td class="k">Sender</td><td>Seller business name, branch, pickup contact, return address</td><td>Required for RTO</td></tr>
+      <tr><td class="k">COD block</td><td><strong>COD Rs. 12,475.00</strong> in a heavy bordered box, or "PREPAID — DO NOT COLLECT"</td><td>The single most expensive field to get wrong; maximum visual weight</td></tr>
+      <tr><td class="k">Parcel</td><td>Weight, dimensions, piece count, declared value</td><td>Carrier verification at hub</td></tr>
+      <tr><td class="k">Carrier strip</td><td>Carrier name and external AWB, with the carrier's own barcode when required</td><td>Small, bottom placement — operationally necessary, visually subordinate</td></tr>
+      <tr><td class="k">Handling</td><td>Fragile / this-way-up / do-not-fold icons, special instructions, zone code</td><td>Only rendered when set</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout">
+    <h5>Hierarchy is the design brief</h5>
+    <p>Our tracking number and the COD amount dominate. The carrier's AWB is present because hubs need it, but it is never larger or more prominent than our number — a rider or a hub clerk reading the label should reach for <code>AVC-2026-000458</code> first. This is not decoration; it is what keeps support calls and customer expectations pointed at the platform rather than at the carrier.</p>
+  </div>
+
+  <h3>Formats and outputs</h3>
+  <ul>
+    <li><strong>PDF 4×6</strong> — default, for thermal label printers.</li>
+    <li><strong>PDF A4 with 2 or 4 labels per sheet</strong> — for sellers using office printers, the common case in Sri Lanka.</li>
+    <li><strong>ZPL</strong> — direct thermal printer language, phase 2, for high-volume sellers with Zebra hardware.</li>
+    <li><strong>Carrier-supplied label</strong> — some carriers require their own label. In that case the carrier PDF is stored alongside and the seller prints both, or the carrier label is composited into our template where the carrier's terms permit.</li>
+    <li><strong>Pickup manifest</strong> — a separate document listing every shipment in a pickup request with a signature block, generated by the same service.</li>
+  </ul>
+
+  <h3>Implementation notes</h3>
+  <ul>
+    <li>Barcode generation with a server-side library producing Code128-B; QR at error-correction level M, minimum 20 mm printed size.</li>
+    <li>Render workers run in a pool with a queue; label generation never blocks the API response. The seller sees a "preparing label" state that resolves within seconds.</li>
+    <li>Fonts embedded in the PDF, including Sinhala and Tamil glyph coverage for addresses — a missing glyph on a label is an undeliverable parcel.</li>
+    <li>Every render and every reprint is logged with actor and timestamp in <code>shipment_labels</code>; excessive reprints are a fraud signal worth surfacing.</li>
+    <li>Labels are purged from hot storage after a configurable period and can be re-rendered on demand from the immutable shipment data.</li>
+  </ul>
+</section>
+
+<section id="s22">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 22</b> Platform</div>
+    <h2>Reliability &amp; error handling</h2>
+    <p>Carrier APIs will fail, time out, return success twice, and send webhooks out of order. The system is designed on the assumption that all of this happens weekly.</p>
+  </div>
+
+  <div class="callout crit">
+    <h5>The rule that matters most</h5>
+    <p><strong>A repeated request must never create a second shipment.</strong> Duplicate bookings cost real money, produce two AWBs for one parcel, and corrupt COD reconciliation. Three independent mechanisms enforce this, and any one of them alone would be insufficient.</p>
+  </div>
+
+  <h3>Idempotency — three layers</h3>
+  <ol>
+    <li><strong>Inbound.</strong> Every mutating POST accepts an <code>Idempotency-Key</code> header, mandatory on order creation. The key plus a hash of the request body is stored; a repeat with the same key returns the original response, and a repeat with the same key but a different body returns <code>409</code>. Mobile apps generate the key as a UUID at the moment the user taps confirm, so a retry after a network drop is safe by construction.</li>
+    <li><strong>Outbound.</strong> Every carrier call carries our own client reference (the tracking number) and, where the carrier supports it, their idempotency header. Before retrying a create-shipment that timed out, the gateway first calls the carrier's lookup-by-reference to check whether the shipment already exists.</li>
+    <li><strong>Database.</strong> A unique constraint on <code>(shipment_id, courier_id, type)</code> in <code>external_tracking_numbers</code> means that even if both layers above fail, a second AWB cannot be silently attached.</li>
+  </ol>
+
+  <h3>Retry policy</h3>
+  <div class="scroller"><table>
+    <thead><tr><th>Failure</th><th>Retry</th><th>Backoff</th><th>Escalation</th></tr></thead>
+    <tbody>
+      <tr><td>Network timeout / 5xx</td><td>5 attempts</td><td>Exponential + jitter, 2s → 5min</td><td>Dead-letter queue + admin alert</td></tr>
+      <tr><td>429 rate limited</td><td>Until window clears</td><td>Honour <code>Retry-After</code></td><td>Throttle that carrier's queue</td></tr>
+      <tr><td>4xx validation</td><td>None</td><td>—</td><td>Shipment marked <code>BOOKING_FAILED</code>, seller notified with the reason</td></tr>
+      <tr><td>Auth failure</td><td>1 (after token refresh)</td><td>Immediate</td><td>Credential alert to Super Admin, breaker opens</td></tr>
+      <tr><td>Webhook processing error</td><td>10 attempts</td><td>Exponential to 1 hour</td><td>Raw event retained for manual replay</td></tr>
+      <tr><td>Notification send failure</td><td>3 attempts</td><td>1min / 5min / 30min</td><td>Logged, alternate channel attempted</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Queues and jobs</h3>
+  <ul>
+    <li>Separate named queues per concern — <code>booking</code>, <code>tracking</code>, <code>labels</code>, <code>notifications</code>, <code>settlement</code>, <code>reports</code> — so a slow report cannot starve shipment booking.</li>
+    <li>Every job is idempotent and safe to run twice; jobs carry the trace id of the request that spawned them.</li>
+    <li>A dead-letter queue per named queue, with an admin screen showing payload, error and a replay button.</li>
+    <li>Distributed locks (Redis) around settlement runs, remittance reconciliation and sequence-sensitive operations so a duplicated cron cannot double-post.</li>
+  </ul>
+
+  <h3>Degradation</h3>
+  <p>The system is designed to keep working with pieces missing. If a carrier API is down: quotes fall back to the stored rate card, shipments are created with our tracking number, and booking retries in the background. If the SMS provider is down: notifications queue and the in-app inbox still updates. If the label renderer is backed up: the seller gets the tracking number immediately and the label when it is ready. If tracking webhooks stop: the poller catches up and a staleness report flags shipments with no movement.</p>
+
+  <h3>Observability</h3>
+  <ul>
+    <li>Structured JSON logs with a trace id propagated from the API edge through queues to carrier calls — one identifier connects a seller's complaint to the exact carrier request.</li>
+    <li>Metrics that matter operationally, not just technically: booking success rate per carrier, time-to-AWB, webhook lag, unmapped-event count, COD outstanding by carrier, settlement run duration, queue depth per queue.</li>
+    <li>Alerts on business conditions as well as system ones — a carrier whose delivery success rate drops 10 points in a day is an incident even if every server is healthy.</li>
+    <li>Error tracking with release tagging; per-carrier dashboards so "is it us or them" is answerable in seconds.</li>
+  </ul>
+</section>
+
+<section id="s23">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 23</b> Delivery</div>
+    <h2>Technology stack</h2>
+    <p>Chosen for one team that must ship a backend, an admin panel and two mobile apps without splitting into four specialisms.</p>
+  </div>
+
+  <div class="scroller"><table>
+    <thead><tr><th>Layer</th><th>Recommendation</th><th>Why this</th><th>Credible alternative</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Backend</td><td>NestJS (TypeScript, Node 22)</td><td>Modular architecture matches §15 exactly; decorators give clean permission guards; one language across the whole stack</td><td>Laravel 11 — larger local hiring pool, excellent admin tooling</td></tr>
+      <tr><td class="k">Database</td><td>PostgreSQL 16</td><td>Partitioning, JSONB for raw carrier payloads, strong constraints, sequences for the tracking engine</td><td>MySQL 8 — acceptable, weaker on partitioning and JSON</td></tr>
+      <tr><td class="k">ORM</td><td>Prisma (+ raw SQL for reports)</td><td>Type-safe schema, first-class migrations</td><td>TypeORM, Drizzle</td></tr>
+      <tr><td class="k">Cache / queue</td><td>Redis 7 + BullMQ</td><td>Queues, distributed locks, rate limiting and cache in one dependency</td><td>RabbitMQ + separate cache</td></tr>
+      <tr><td class="k">Object storage</td><td>S3-compatible (AWS S3 or MinIO)</td><td>Labels, documents, statements, remittance files</td><td>Cloudflare R2</td></tr>
+      <tr><td class="k">Search</td><td>Postgres trigram → Meilisearch at scale</td><td>Do not add a search cluster before the query volume needs it</td><td>OpenSearch</td></tr>
+      <tr><td class="k">Admin web</td><td>React 18 + Vite + TypeScript, TanStack Query &amp; Table, Tailwind, shadcn/ui, Recharts</td><td>Data-dense admin work is what this stack is best at; generated typed client from OpenAPI</td><td>Next.js if SEO-bearing pages join the app</td></tr>
+      <tr><td class="k">Mobile</td><td>React Native + Expo, two separate apps in one monorepo</td><td>Shared design system, API client and business types across both apps; one skill set with the web team</td><td>Flutter — better raw performance, separate skill set</td></tr>
+      <tr><td class="k">PDF / labels</td><td>Headless Chromium (Playwright) rendering HTML templates; bwip-js for Code128; qrcode for QR</td><td>Design iteration in HTML/CSS rather than drawing primitives; identical output everywhere</td><td>PDFKit for higher throughput at the cost of layout flexibility</td></tr>
+      <tr><td class="k">Auth</td><td>In-house JWT + refresh rotation</td><td>Phone-OTP-first flows and multi-type users are awkward to fit into off-the-shelf identity providers</td><td>Keycloak if enterprise SSO becomes a requirement</td></tr>
+      <tr><td class="k">Notifications</td><td>FCM + APNs; SMS via a pluggable gateway interface; email via SES</td><td>SMS providers change often in this market — never couple to one</td><td>—</td></tr>
+      <tr><td class="k">Infrastructure</td><td>Docker, managed Postgres and Redis, container hosting (ECS/Fargate or a small K8s), Cloudflare in front</td><td>Managed data services remove the two hardest operational jobs from a small team</td><td>Self-hosted on VMs if data residency requires it</td></tr>
+      <tr><td class="k">CI/CD</td><td>GitHub Actions, EAS Build for mobile, migrations gated on review</td><td>—</td><td>GitLab CI</td></tr>
+      <tr><td class="k">Observability</td><td>OpenTelemetry, Sentry, Grafana + Loki or a hosted equivalent</td><td>Trace id propagation is designed in from day one (§22)</td><td>Datadog</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout warn">
+    <h5>Data residency</h5>
+    <p>If Sri Lankan regulation or a seller contract requires local data residency, the managed-service choices above change materially. Confirm this before infrastructure procurement, not after — it is the single decision hardest to reverse later.</p>
+  </div>
+</section>
+
+<section id="s24">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 24</b> Delivery</div>
+    <h2>Repository layout</h2>
+    <p>One monorepo. Shared types between backend and clients are the main reason; a change to a shipment DTO should break the mobile build, not production.</p>
+  </div>
+
+<pre>avc-platform/
+├── apps/
+│   ├── <b>api/</b>                        <span class="c">NestJS backend</span>
+│   │   └── src/
+│   │       ├── modules/
+│   │       │   ├── auth/  users/  roles/
+│   │       │   ├── sellers/  branches/  customers/
+│   │       │   ├── couriers/            <span class="c">config, services, zones</span>
+│   │       │   ├── carrier-gateway/     <span class="c">adapters live here, nowhere else</span>
+│   │       │   │   ├── adapters/
+│   │       │   │   │   ├── generic-rest.adapter.ts
+│   │       │   │   │   ├── manual.adapter.ts
+│   │       │   │   │   └── dhl.adapter.ts
+│   │       │   │   ├── credential-vault.service.ts
+│   │       │   │   └── circuit-breaker.service.ts
+│   │       │   ├── pricing/             <span class="c">rules, margins, fees, simulator</span>
+│   │       │   ├── orders/  shipments/  pickups/  returns/
+│   │       │   ├── tracking/            <span class="c">number engine, ingest, mapper, poller</span>
+│   │       │   ├── ledger/  cod/  settlements/  wallet/
+│   │       │   ├── labels/  notifications/  reports/
+│   │       │   └── admin/  audit/  settings/  files/
+│   │       ├── common/                  <span class="c">guards, interceptors, filters, decorators</span>
+│   │       ├── jobs/                    <span class="c">queue processors &amp; crons</span>
+│   │       └── events/                  <span class="c">domain event bus</span>
+│   ├── <b>admin-web/</b>                  <span class="c">React SPA</span>
+│   ├── <b>seller-app/</b>                 <span class="c">React Native (Expo)</span>
+│   ├── <b>customer-app/</b>               <span class="c">React Native (Expo)</span>
+│   └── <b>track-web/</b>                  <span class="c">public /track/:number page</span>
+├── packages/
+│   ├── <b>api-client/</b>                 <span class="c">generated from OpenAPI, used by all clients</span>
+│   ├── <b>shared-types/</b>               <span class="c">statuses, enums, money types</span>
+│   ├── <b>ui-mobile/</b>                  <span class="c">shared RN design system</span>
+│   ├── <b>ui-web/</b>                     <span class="c">shared web components</span>
+│   └── <b>money/</b>                      <span class="c">minor-unit arithmetic, formatting, currency</span>
+├── db/
+│   ├── migrations/
+│   └── seeds/                           <span class="c">countries, cities, districts, permissions</span>
+├── docs/
+│   ├── architecture/  adr/              <span class="c">architecture decision records</span>
+│   ├── carrier-integrations/            <span class="c">one file per carrier</span>
+│   └── runbooks/
+└── infra/
+    ├── docker/  terraform/  ci/</pre>
+
+  <p>Two conventions carry disproportionate weight. First, <strong>carrier code exists only under <code>carrier-gateway/adapters/</code></strong> — a lint rule forbids importing carrier SDKs anywhere else, which is what keeps the "add a courier without touching the core" promise honest. Second, <strong>every monetary calculation goes through <code>packages/money</code></strong>, which has no floating-point API at all, so the type system prevents the most expensive class of bug in this domain.</p>
+</section>
+<section id="s25">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 25</b> Delivery</div>
+    <h2>Roadmap</h2>
+    <p>Sequenced so that something real is in a seller's hands by week 10, and so the hardest problems — pricing, money, carrier integration — are attacked early rather than deferred.</p>
+  </div>
+
+  <div class="timeline">
+    <div class="ph"><div class="ph-h"><b>Phase 0 — Foundations</b><span>Weeks 1–3</span></div>
+      <p>Monorepo, CI, environments, database schema and migrations, seed data (countries, districts, cities, permissions), auth with OTP and refresh rotation, RBAC with scopes, audit subscriber, file service, settings service. No business features, and that is the point — every later phase depends on these being right.</p>
+      <p><strong>Exit:</strong> an admin can log in with MFA, create a role, grant permissions, and see the action in the audit log.</p>
+    </div>
+    <div class="ph"><div class="ph-h"><b>Phase 1 — Catalog &amp; pricing</b><span>Weeks 3–6</span></div>
+      <p>Courier and service management, zones, serviceability, weight slabs, rate cards with versioning, the pricing rule engine with specificity resolution, margin and fee rules, pricing plans, and the rate simulator. Built and tested before a single shipment exists.</p>
+      <p><strong>Exit:</strong> the simulator returns a correct, fully explained price for any hypothetical shipment.</p>
+    </div>
+    <div class="ph"><div class="ph-h"><b>Phase 2 — Shipment core</b><span>Weeks 5–9</span></div>
+      <p>Sellers, branches, staff, customers, addresses. Order creation, quoting, tracking number engine, shipment lifecycle, the carrier gateway with the manual adapter and one API adapter, status mapping engine, event ingest, webhooks and the poller, label service.</p>
+      <p><strong>Exit:</strong> an order booked through a manual carrier and through one API carrier, both tracked end to end under one tracking number, both producing a printable label.</p>
+    </div>
+    <div class="ph"><div class="ph-h"><b>Phase 3 — Seller App &amp; admin</b><span>Weeks 7–12</span></div>
+      <p>Seller App: auth, dashboard, order creation, rate comparison, shipment list and detail, labels, pickups, branches. Admin: dashboard, orders, shipments, couriers, credentials, sellers, approval queue, manual booking queue, status mapping. Both built against the APIs from phase 2 as they land.</p>
+      <p><strong>Exit:</strong> a pilot seller books real parcels from a phone.</p>
+    </div>
+    <div class="ph"><div class="ph-h"><b>Phase 4 — Money</b><span>Weeks 10–14</span></div>
+      <p>Ledger, COD lifecycle, remittance import and reconciliation, dispute queue, settlement cycles and runs, statements, adjustments, seller money screens, finance admin screens, exposure and ageing reports.</p>
+      <p><strong>Exit:</strong> a full settlement cycle run against pilot data, reconciled to the rupee, approved and exported.</p>
+    </div>
+    <div class="ph"><div class="ph-h"><b>Phase 5 — Customer App &amp; notifications</b><span>Weeks 12–16</span></div>
+      <p>Public tracking page, Customer App, notification hub with push, SMS and email, template registry, event matrix, preferences and throttling. Returns workflow end to end.</p>
+      <p><strong>Exit:</strong> a customer receives an SMS with our tracking number, opens the app from the link, and sees the timeline.</p>
+    </div>
+    <div class="ph"><div class="ph-h"><b>Phase 6 — Hardening &amp; launch</b><span>Weeks 15–18</span></div>
+      <p>Load testing, penetration test, backup restore drill, runbooks, reports and exports, app store submissions, seller onboarding material, support tooling, staged rollout with a small cohort.</p>
+      <p><strong>Exit:</strong> production launch with 5–10 sellers and 2–3 carriers.</p>
+    </div>
+  </div>
+
+  <h3>Team shape</h3>
+  <div class="scroller"><table>
+    <thead><tr><th>Role</th><th>Count</th><th>Focus</th></tr></thead>
+    <tbody>
+      <tr><td>Backend engineer</td><td class="num">2</td><td>One on pricing/money, one on carrier gateway/tracking</td></tr>
+      <tr><td>Mobile engineer</td><td class="num">2</td><td>One per app, sharing the design system package</td></tr>
+      <tr><td>Frontend engineer</td><td class="num">1</td><td>Admin panel and public tracking page</td></tr>
+      <tr><td>Product designer</td><td class="num">1</td><td>Front-loaded on phases 0–3, then part-time</td></tr>
+      <tr><td>QA</td><td class="num">1</td><td>From phase 2; carrier integration testing is the bulk of it</td></tr>
+      <tr><td>Tech lead / architect</td><td class="num">0.5</td><td>Reviews, ADRs, carrier negotiations on the technical side</td></tr>
+    </tbody>
+  </table></div>
+  <p>Phases overlap deliberately. The critical path runs through phases 1, 2 and 4 — pricing, shipment core and money. Delays anywhere else are absorbable; delays there move the launch date one-for-one.</p>
+</section>
+
+<section id="s26">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 26</b> Delivery</div>
+    <h2>Scope by phase</h2>
+    <p>What ships at MVP, what waits, and what is deliberately deferred until the business has learned something it does not yet know.</p>
+  </div>
+
+  <div class="grid3">
+    <div class="card"><span class="tag">MVP · Launch</span><h5>In</h5>
+      <ul>
+        <li>Seller registration, approval, branches, staff</li>
+        <li>Order creation with rate comparison</li>
+        <li>Tracking number engine and public tracking page</li>
+        <li>Manual carrier adapter + 2 API carriers</li>
+        <li>Status mapping with the unmapped inbox</li>
+        <li>Pricing engine, plans, margins, fees, simulator</li>
+        <li>PDF labels (4×6 and A4) and pickup manifests</li>
+        <li>COD lifecycle, remittance import, reconciliation</li>
+        <li>Settlement runs, statements, adjustments</li>
+        <li>Returns from failed delivery</li>
+        <li>Seller App and Customer App, both stores</li>
+        <li>Super Admin and Limited Admin with RBAC</li>
+        <li>Push, SMS, email notifications</li>
+        <li>Core reports with CSV/Excel/PDF export</li>
+        <li>Audit log, security baseline, backups</li>
+        <li>Sri Lanka only, LKR only</li>
+      </ul>
+    </div>
+    <div class="card"><span class="tag">Phase 2 · +3–6 months</span><h5>Next</h5>
+      <ul>
+        <li>International shipping and multi-currency</li>
+        <li>Additional carriers, including international</li>
+        <li>Seller wallet with online top-up</li>
+        <li>Partner API + Shopify and WooCommerce plugins</li>
+        <li>Bulk operations at scale, saved templates</li>
+        <li>ZPL direct thermal printing</li>
+        <li>WhatsApp notification channel</li>
+        <li>Advanced analytics and scheduled reports</li>
+        <li>Seller-facing outbound webhooks</li>
+        <li>Sinhala and Tamil across both apps</li>
+        <li>Pickup scheduling with recurring windows</li>
+        <li>Carrier performance scoring feeding auto-selection</li>
+      </ul>
+    </div>
+    <div class="card"><span class="tag">Phase 3 · +6–18 months</span><h5>Later</h5>
+      <ul>
+        <li>Own driver app and first-mile fleet</li>
+        <li>Warehouse and inventory module</li>
+        <li>Route optimisation</li>
+        <li>Multi-company / franchise operation</li>
+        <li>Subscription plans and promotional discounts</li>
+        <li>Insurance products</li>
+        <li>Marketplace integrations beyond the big two</li>
+        <li>Predictive ETA and address quality scoring</li>
+        <li>Seller credit and financing on receivables</li>
+        <li>Regional expansion beyond Sri Lanka</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <h5>Deliberately not in MVP</h5>
+    <p><strong>Distance-based pricing</strong> — requires reliable geocoding of Sri Lankan addresses, which does not exist at the quality needed; zone-based pricing covers the real cases. <strong>Live map tracking</strong> — depends on carrier GPS feeds that most local carriers do not provide; the timeline shows hub-level location instead, and the map appears only where a carrier actually supplies coordinates. <strong>Automatic carrier failover mid-shipment</strong> — the failover in MVP is at booking time only; switching carriers after pickup is an operational process, not an automated one. Building any of these on assumptions rather than observed data is the fastest way to waste a quarter.</p>
+  </div>
+</section>
+
+<section id="s27">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 27</b> Delivery</div>
+    <h2>Risk register</h2>
+    <p>Ordered by expected damage. The first four are the ones that end platforms; the rest are the ones that erode them.</p>
+  </div>
+
+  <div class="risk">
+    <div class="risk-row hi"><div class="sev"></div><div class="body">
+      <b>COD float and carrier remittance failure</b>
+      <p>The platform owes sellers money it has not yet received from carriers. A carrier that pays late, pays short, or fails takes the platform's working capital with it. This is a business-ending risk, not an inconvenience.</p>
+      <p class="fix">Per-carrier COD exposure ceilings enforced in code with automatic booking suspension on breach; daily ageing reports; settlement eligibility gated on <em>remitted and reconciled</em>, never on <em>delivered</em>; contractual remittance SLAs with penalties; hold reserves against high-COD sellers.</p>
+    </div></div>
+    <div class="risk-row hi"><div class="sev"></div><div class="body">
+      <b>Duplicate shipment creation</b>
+      <p>A retried booking after a timeout creates two AWBs, two carrier charges, and a COD reconciliation that will never balance. Frequent in practice on flaky mobile networks.</p>
+      <p class="fix">The three-layer idempotency design in §22, plus a daily duplicate-detection report matching shipments by recipient phone, COD amount and 24-hour window.</p>
+    </div></div>
+    <div class="risk-row hi"><div class="sev"></div><div class="body">
+      <b>Pricing misconfiguration</b>
+      <p>One wrong rule in a rate card can sell thousands of deliveries below cost before anyone notices — and because quotes are frozen, those shipments must be honoured.</p>
+      <p class="fix">Rate cards are drafted, simulated and published as a two-step action; a margin-floor guard rejects any resolved quote where platform margin is below a configured minimum and alerts instead of quoting; a daily negative-margin report; two-person approval on rate card publication.</p>
+    </div></div>
+    <div class="risk-row hi"><div class="sev"></div><div class="body">
+      <b>Carrier dependency and single-carrier concentration</b>
+      <p>If one carrier handles most volume, its outage is the platform's outage and its price increase is the platform's margin.</p>
+      <p class="fix">Minimum two serviceable carriers per major route enforced by a serviceability report; circuit breaker with automatic backup routing; carrier concentration tracked as a board-level metric; the adapter architecture makes onboarding a third carrier weeks rather than months.</p>
+    </div></div>
+    <div class="risk-row"><div class="sev"></div><div class="body">
+      <b>Carrier API instability and undocumented changes</b>
+      <p>Local carrier APIs change status codes and field names without notice, and sandbox environments frequently do not match production.</p>
+      <p class="fix">Unmapped-status inbox turns a breaking change into an admin task (§11); contract tests per carrier run hourly against sandbox; every raw payload stored so any change is diffable and replayable; alerts on unmapped-event rate.</p>
+    </div></div>
+    <div class="risk-row"><div class="sev"></div><div class="body">
+      <b>Address quality in the local market</b>
+      <p>Sri Lankan addresses are often informal and unstructured. Bad addresses drive failed deliveries, which drive return costs and seller churn.</p>
+      <p class="fix">Structured capture (district + city + postal from a controlled list, free text only for the street line); optional GPS pin on the recipient address; address quality score surfaced to the seller before confirmation; failed-delivery reason codes analysed by area to find systematic problems.</p>
+    </div></div>
+    <div class="risk-row"><div class="sev"></div><div class="body">
+      <b>Courier credential compromise</b>
+      <p>A leaked carrier key allows shipments booked at the platform's expense and access to the carrier's customer data.</p>
+      <p class="fix">Envelope encryption, write-only UI, hard-denied permission for all non-Super-Admin roles, vault access logging, scheduled rotation, and anomaly alerts on unusual booking volume per carrier.</p>
+    </div></div>
+    <div class="risk-row"><div class="sev"></div><div class="body">
+      <b>Manual carrier operations do not scale</b>
+      <p>Manual booking and manual status entry are fine at 200 parcels a day and impossible at 5,000. Staff cost silently becomes the largest line item.</p>
+      <p class="fix">SLA timers and volume metrics on the manual queue from day one; a manual-share-of-volume metric reviewed monthly; bulk entry and CSV status upload for manual carriers; API integration prioritised for any carrier crossing a volume threshold.</p>
+    </div></div>
+    <div class="risk-row"><div class="sev"></div><div class="body">
+      <b>Two mobile apps, one team</b>
+      <p>Two apps means two store listings, two review cycles, two release trains and roughly 1.6× the mobile effort — a common cause of slipped launches.</p>
+      <p class="fix">Shared monorepo with a common design system and API client; staggered release trains; the Customer App scoped deliberately small (21 screens) so it can ship after the Seller App without blocking launch.</p>
+    </div></div>
+    <div class="risk-row"><div class="sev"></div><div class="body">
+      <b>OTP cost and abuse</b>
+      <p>SMS OTP is both a running cost and an attack surface; automated requests can run up a bill quickly.</p>
+      <p class="fix">Per-phone and per-IP rate limits, resend cooldowns, device attestation on mobile, cost monitoring with alerting, and a fallback to WhatsApp or voice OTP where cheaper.</p>
+    </div></div>
+    <div class="risk-row lo"><div class="sev"></div><div class="body">
+      <b>Sequential tracking numbers are enumerable</b>
+      <p><code>AVC-2026-000459</code> is trivially guessable from <code>...000458</code>, allowing scraping of the public tracking endpoint.</p>
+      <p class="fix">Accepted deliberately — human-readable sequential numbers are worth more operationally than obscurity. Mitigated by a reduced public payload (no phone, no full address, no COD internals), aggressive rate limiting, and optional check digit; anything sensitive requires authentication.</p>
+    </div></div>
+    <div class="risk-row lo"><div class="sev"></div><div class="body">
+      <b>Regulatory and data protection</b>
+      <p>Personal data handling obligations, financial record-keeping requirements, and possible licensing for handling COD float.</p>
+      <p class="fix">Retention policies and PII masking built in from phase 0; immutable ledger satisfies record-keeping; legal review of the COD handling model before launch, not after.</p>
+    </div></div>
+  </div>
+</section>
+
+<section id="s28">
+  <div class="sec-head">
+    <div class="eyebrow"><b>§ 28</b> Delivery</div>
+    <h2>Scale plan</h2>
+    <p>What breaks first, in order, and what to do about each — with the load levels at which each becomes real.</p>
+  </div>
+
+  <div class="scroller"><table>
+    <thead><tr><th>Load</th><th>What breaks</th><th>Response</th></tr></thead>
+    <tbody>
+      <tr><td class="num">~1k/day</td><td>Nothing. Single API instance, single database.</td><td>Focus entirely on correctness and carrier onboarding.</td></tr>
+      <tr><td class="num">~5k/day</td><td>Admin list queries slow; label rendering contends with API traffic.</td><td>Read replica for reports and admin lists; move label rendering to dedicated workers; add the composite indexes in §16.</td></tr>
+      <tr><td class="num">~20k/day</td><td><code>tracking_events</code> and <code>courier_api_logs</code> dominate the database; search degrades.</td><td>Monthly partitioning with automated detach-and-archive; Meilisearch for admin search; aggressive caching of rate resolution keyed on the rule set version.</td></tr>
+      <tr><td class="num">~50k/day</td><td>Queue contention between carriers; settlement runs take hours; webhook bursts back up.</td><td>Per-carrier queue partitioning and concurrency limits; settlement runs chunked and parallelised per seller; webhook intake split to its own horizontally scaled service that only writes raw events.</td></tr>
+      <tr><td class="num">~200k/day</td><td>Single database write ceiling; one deployable becomes a coordination bottleneck across teams.</td><td>Extract the carrier gateway and the tracking ingest into separate services along the module seams established in §15; consider CQRS with a dedicated read model for tracking; evaluate sharding by <code>company_id</code>.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Design decisions made now that buy scale later</h3>
+  <div class="grid2">
+    <div class="card"><span class="tag">Now</span><h5>company_id everywhere</h5><p>Multi-company, franchise and white-label operation become configuration rather than a migration. Also the natural shard key if the database ever needs splitting.</p></div>
+    <div class="card"><span class="tag">Now</span><h5>Module boundaries with service interfaces</h5><p>Extraction to separate services is mechanical. No module reaches into another's tables.</p></div>
+    <div class="card"><span class="tag">Now</span><h5>Domain event bus</h5><p>Adding a consumer — analytics, a driver app, a seller webhook — requires no change to the producing module. This is what makes the phase-3 feature list tractable.</p></div>
+    <div class="card"><span class="tag">Now</span><h5>Immutable event and ledger tables</h5><p>Append-only tables partition and archive cleanly, and they make every derived number rebuildable after a bug.</p></div>
+    <div class="card"><span class="tag">Now</span><h5>Adapter-only carrier code</h5><p>Carrier count scales linearly in effort rather than multiplicatively. The tenth carrier costs roughly what the third did.</p></div>
+    <div class="card"><span class="tag">Now</span><h5>Country and currency as data</h5><p>International expansion is rate cards, zones and a currency row — not a fork of the codebase.</p></div>
+  </div>
+
+  <h3>What to measure from day one</h3>
+  <ul>
+    <li><strong>Unit economics per shipment</strong> — revenue, courier cost, SMS cost, support cost. Without this the margin configuration is guesswork.</li>
+    <li><strong>Delivery success rate and time-to-deliver by carrier and by zone</strong> — the input to carrier negotiation and to the recommended-carrier score.</li>
+    <li><strong>Return rate by seller and by area</strong> — the leading indicator of both fraud and address quality problems.</li>
+    <li><strong>COD outstanding by carrier, aged</strong> — the number that determines whether the business survives a carrier failure.</li>
+    <li><strong>Manual share of volume</strong> — the number that determines whether operations cost scales linearly with revenue.</li>
+    <li><strong>Time-to-AWB and booking success rate per carrier</strong> — the health of the integration layer, separate from the health of the servers.</li>
+  </ul>
+</section>
+
+<div class="foot">
+  AVC DISPATCH · ARCHITECTURE BLUEPRINT v1.0 · 2026-08-27<br>
+  28 sections · 58 tables · 157 screens · 3 applications · design locked, implementation not started<br>
+  Next step: confirm the technology stack and the launch carrier list, then begin Phase 0.
+</div>
+</div><!-- /wrap -->
+</main>
+</div><!-- /shell -->
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('themer');
+  function current() {
+    var t = root.getAttribute('data-theme');
+    if (t) return t;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  if (btn) {
+    try {
+      var saved = localStorage.getItem('avc-theme');
+      if (saved === 'dark' || saved === 'light') root.setAttribute('data-theme', saved);
+    } catch (e) {}
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('avc-theme', next); } catch (e) {}
+    });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  var map = {};
+  links.forEach(function (a) {
+    var el = document.querySelector(a.getAttribute('href'));
+    if (el) map[el.id] = a;
+  });
+  var sections = Object.keys(map).map(function (id) { return document.getElementById(id); });
+  if ('IntersectionObserver' in window && sections.length) {
+    var visible = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { visible[e.target.id] = e.isIntersecting ? e.intersectionRatio : 0; });
+      var best = null, bestVal = 0;
+      Object.keys(visible).forEach(function (id) {
+        if (visible[id] > bestVal) { bestVal = visible[id]; best = id; }
+      });
+      links.forEach(function (a) { a.classList.remove('on'); });
+      if (best && map[best]) {
+        map[best].classList.add('on');
+        var rail = document.querySelector('.rail');
+        if (rail && rail.scrollHeight > rail.clientHeight + 20) {
+          var top = map[best].offsetTop, h = rail.clientHeight;
+          if (top < rail.scrollTop || top > rail.scrollTop + h - 60) rail.scrollTop = top - h / 2;
+        }
+      }
+    }, { rootMargin: '-10% 0px -70% 0px', threshold: [0, 0.25, 0.5, 1] });
+    sections.forEach(function (s) { io.observe(s); });
+  }
+})();
+</script>

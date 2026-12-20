@@ -1,0 +1,4 @@
+[
+  { "relation": ["delegate_permission/common.handle_all_urls"], "target": { "namespace": "android_app", "package_name": "lk.leoex", "sha256_cert_fingerprints": ["20:CF:33:D7:F0:18:50:33:8C:71:41:82:FD:51:C0:25:CC:A9:8F:A1:A5:69:1F:19:B7:A7:E7:85:12:8D:2E:36"] } },
+  { "relation": ["delegate_permission/common.handle_all_urls"], "target": { "namespace": "android_app", "package_name": "lk.leoex.seller", "sha256_cert_fingerprints": ["3C:0F:80:7D:C3:E5:96:5E:8C:8A:15:45:3C:79:DB:83:35:2F:C0:E7:66:D8:7B:85:20:40:94:FC:70:5C:97:EB"] } }
+]

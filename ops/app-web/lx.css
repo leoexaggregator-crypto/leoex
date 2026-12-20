@@ -1,0 +1,173 @@
+/* LeoEx brand layer for the seller app on the web (leoex.lk/app).
+ *
+ * Copied in by ops/build-app-web.mjs and linked after every other sheet, so
+ * the browser shows the same maroon/gold app as the Flutter Android/iOS build
+ * (apps/leoex-flutter/lib/design/tokens.dart is the source of these values).
+ * Web-only on purpose: the WebView APK bundle is untouched.
+ *
+ * Maroon carries the action (primary buttons, the selected tab, the hero),
+ * gold is the accent that sits on maroon, everything else is white on a warm
+ * near-white canvas. Status colours keep their meaning — "in transit" stays
+ * blue, "delivered" green — only the brand accent moves off blue.
+ */
+:root{
+  --lx-maroon:#681914;--lx-maroon-deep:#4a100d;--lx-maroon-pressed:#571410;
+  --lx-maroon-soft:#f7ecea;--lx-maroon-line:#e9d3d0;
+  --lx-gold:#e8a621;--lx-gold-soft:#fcf3dd;--lx-gold-ink:#7a5200;
+  --lx-info:#1d4ed8;--lx-info-soft:#e7eeff;
+
+  --bg:#f7f6f3;--bg2:#f2f0ec;--bg3:#e9e6e0;
+  --line:#e9e6e0;--line2:#efece7;
+  --text:#0b0d12;--muted:#5a5f6e;--faint:#8a8e9a;
+  --ink:#681914;--ink-2:#571410;
+  /* The old accent was blue; on this brand the accent is maroon. */
+  --blue:#681914;--blue-deep:#4a100d;--blue-soft:#f7ecea;--blue-ink:#681914;
+  --green:#0b7a44;--green-soft:#e3f6ea;--green-ink:#0b7a44;
+  --amber:#e8a621;--amber-soft:#fff3d6;--amber-ink:#8a5a00;
+  --red:#d9232e;--red-soft:#fde8e9;--red-ink:#b4232c;
+  --r-lg:20px;--r-xl:26px;
+  --hi:none;
+  --sh-1:0 4px 12px rgba(11,13,18,.04);
+  --sh-2:0 10px 28px rgba(11,13,18,.12),0 1px 4px rgba(11,13,18,.04);
+  --sh-fab:0 10px 22px rgba(104,25,20,.28);
+  --sh-press:none;
+  --hero-grad:linear-gradient(150deg,#6e1b15 0%,#5a1511 55%,#4a100d 100%);
+  --ink-grad:linear-gradient(180deg,#681914 0%,#681914 100%);
+  --blue-grad:linear-gradient(180deg,#681914 0%,#681914 100%);
+}
+html,body{background:var(--bg)}
+body{background:var(--bg)}
+::selection{background:var(--lx-gold-soft)}
+
+/* ── chrome ─────────────────────────────────────────────────────────── */
+.top{background:rgba(247,246,243,.9);border-bottom:1px solid var(--line);box-shadow:none}
+.mark{background:var(--lx-maroon) url(lx-mark.png) center/165% no-repeat;color:transparent;font-size:0;box-shadow:none}
+.avatar{background:var(--lx-maroon);color:#fff;box-shadow:0 0 0 2px var(--lx-gold)}
+.avatar.me{background:var(--lx-maroon);box-shadow:0 0 0 2px var(--lx-gold)}
+.branch,.top .iconbtn{background:#fff;border:1px solid var(--line);box-shadow:none}
+.bottom{background:#fff;border:1px solid var(--line);box-shadow:0 10px 28px rgba(11,13,18,.12),0 1px 4px rgba(11,13,18,.04)}
+.bottom a{color:var(--muted)}
+.bottom a.on{color:var(--lx-maroon)}
+.bottom a.on::before{background:var(--lx-maroon-soft);box-shadow:none}
+.bottom a.fab{color:var(--lx-maroon)}
+.bottom a.fab i{background:var(--lx-maroon);color:#fff;box-shadow:0 0 0 3px var(--lx-gold),0 0 0 7px #fff,0 12px 24px rgba(104,25,20,.3)}
+.chat-fab,.toast{background:var(--text);border:0}
+.ptr{box-shadow:var(--sh-2)}
+
+/* ── hero: the maroon summary card with gold rings ──────────────────── */
+.hero,.stat.hero,.chatcard{background:var(--hero-grad);border:0;box-shadow:0 10px 22px rgba(104,25,20,.28)}
+.hero::before,.chatcard::before{background:
+  radial-gradient(circle at 100% 0%,transparent 0 120px,rgba(232,166,33,.22) 121px 122px,transparent 123px 190px,rgba(232,166,33,.16) 191px 192px,transparent 193px 260px,rgba(232,166,33,.1) 261px 262px,transparent 263px)}
+.hero::after{display:none}
+.hero .k{background:transparent;border:1px solid rgba(232,166,33,.7);color:var(--lx-gold)}
+.hero .k::before{background:var(--lx-gold)}
+.hero .sub{color:#e9cfcb}
+.hero .art{filter:drop-shadow(0 16px 16px rgba(0,0,0,.35))}
+.stat.hero b{background:none;color:#fff}
+.hero.light,.stat.high,.card.tint{background:var(--lx-maroon-soft);border:1px solid var(--lx-maroon-line);box-shadow:none}
+.hero.light .k{background:#fff;color:var(--lx-maroon);border-color:var(--lx-maroon-line)}
+.chatcard .go{background:var(--lx-gold);color:var(--text)}
+/* The chat bubble is drawn in the accent, which is the card's own maroon here. */
+.chatcard .art{filter:brightness(1.9) saturate(.75) drop-shadow(0 10px 10px rgba(0,0,0,.35))}
+
+/* ── surfaces: white on hairlines, the faintest lift ───────────────── */
+.card,.panel,.item,.stat,.tiles>.tile,.order,.opt,.services a,.services button,.actions .tile,.npop,.upbanner,.pill{background:#fff;border:1px solid var(--line);box-shadow:var(--sh-1)}
+.panel .ph{background:#fff;border-bottom:1px solid var(--line2)}
+.panel.flat{background:var(--bg2);border-color:transparent;box-shadow:none}
+.stat b,.stat.high b{background:none;color:var(--text)}
+.tiles>.tile .k .ic,.item .tile{background:var(--bg2);border:0;box-shadow:none;color:var(--text)}
+.tiles>.tile .k .ic{border-radius:12px}
+.tiles>.tile.t-info .k .ic,.t-info .k .ic{background:var(--lx-info-soft);color:var(--lx-info)}
+.tiles>.tile.t-warn .k .ic{background:var(--lx-gold-soft);color:var(--lx-gold-ink)}
+.tiles>.tile.t-ok .k .ic{background:var(--green-soft);color:var(--green-ink)}
+.item .tile.blue,.item .ti.blue{background:var(--lx-maroon-soft);color:var(--lx-maroon)}
+.item .tile.green{background:var(--green-soft);color:var(--green-ink)}
+.item .tile.amber{background:var(--lx-gold-soft);color:var(--lx-gold-ink)}
+.item .tile.red{background:var(--red-soft);color:var(--red-ink)}
+.item.unread{border-color:var(--lx-maroon);box-shadow:0 0 0 1px var(--lx-maroon)}
+.order .who .av{background:var(--lx-maroon-soft);color:var(--lx-maroon);box-shadow:none}
+.order .acts button,.order .acts a{background:var(--bg2);border:1px solid var(--line2);box-shadow:none}
+.services .art{filter:drop-shadow(0 6px 6px rgba(11,13,18,.12))}
+.services .badge{background:var(--red);box-shadow:0 0 0 2px #fff}
+
+/* Status keeps its own colour: "in transit"/info is blue in the app too. */
+.chip.info{background:var(--lx-info-soft);color:var(--lx-info)}
+.order.s-info::before{background:var(--lx-info)}
+.c-info{color:var(--lx-info)}
+.chip.warn{background:var(--lx-gold-soft);color:var(--lx-gold-ink)}
+
+.note{background:var(--lx-gold-soft);color:var(--lx-gold-ink);border:1px solid #f3e1b4;box-shadow:none}
+.note.bad{background:var(--red-soft);color:var(--red-ink);border-color:#f6c9cc}
+
+/* ── inputs & buttons ───────────────────────────────────────────────── */
+.pill .go{background:var(--lx-maroon);box-shadow:none}
+.pill .iconbtn,.field .iconbtn{background:var(--bg2);box-shadow:none}
+.field input,.search input,label.f input,label.f select,label.f textarea{border:1.5px solid var(--line);box-shadow:none;border-radius:14px}
+.field input:focus,.search input:focus,label.f input:focus,label.f select:focus,label.f textarea:focus{border-color:var(--lx-maroon);box-shadow:0 0 0 4px rgba(104,25,20,.10)}
+.btn{border-radius:16px}
+.btn.primary,.btn.blue{background:var(--lx-maroon);color:#fff;border:0;box-shadow:0 10px 22px rgba(104,25,20,.22)}
+.btn.primary:hover,.btn.blue:hover{background:var(--lx-maroon-pressed)}
+.btn.gold{background:var(--lx-gold);color:var(--text);border:0}
+.btn.ghost{background:#fff;border:1px solid var(--line);box-shadow:none}
+.btn.soft{background:var(--lx-maroon-soft);color:var(--lx-maroon);border:1px solid var(--lx-maroon-line);box-shadow:none}
+.btn.danger{background:var(--red-soft);color:var(--red-ink);border:1px solid #f6c9cc}
+.btn:active{box-shadow:none}
+.link{color:var(--lx-maroon)}
+.tabs,.lang-pick{background:var(--bg2);box-shadow:none}
+.tabs button.on,.lang-pick button.on{background:#fff;color:var(--lx-maroon);box-shadow:0 1px 4px rgba(11,13,18,.08)}
+.chip{box-shadow:none}
+.opt.sel{border-color:var(--lx-maroon);box-shadow:0 0 0 3px rgba(104,25,20,.12)}
+
+/* ── steps / timeline ───────────────────────────────────────────────── */
+.steps .fill{background:var(--lx-maroon)}
+.steps .dot.done{background:var(--lx-maroon)}
+.steps .dot.now{border-color:var(--lx-maroon);box-shadow:0 0 0 4px rgba(104,25,20,.12)}
+.tl .ev.now .dot{background:var(--lx-maroon);box-shadow:0 0 0 4px rgba(232,166,33,.35)}
+.tl .ev.now .body{border:1px solid var(--line);box-shadow:var(--sh-1)}
+
+/* ── sign-in, sheets, empty states ──────────────────────────────────── */
+.login .art-wrap,.onb .art-wrap{background:radial-gradient(80% 70% at 50% 35%,#fff 0%,var(--lx-maroon-soft) 100%);border:1px solid var(--lx-maroon-line);box-shadow:none}
+.login .art-wrap::before,.onb .art-wrap::before{background:radial-gradient(50% 50% at 50% 50%,rgba(232,166,33,.18),transparent 70%)}
+.login .art-wrap .art,.onb .art-wrap .art{filter:drop-shadow(0 18px 18px rgba(104,25,20,.2))}
+.dots i.on{background:var(--lx-maroon)}
+.sheet{border-radius:28px 28px 0 0;box-shadow:0 -10px 28px rgba(11,13,18,.12);border-top:0}
+.sheet-bg{background:rgba(11,13,18,.55)}
+.skeleton,.sk{background:linear-gradient(90deg,#efece7,#f7f6f3,#efece7);background-size:200% 100%}
+
+/* ── the web sidebar (web.css) in the app's colours ─────────────────── */
+@media (hover:hover) and (pointer:fine){
+  .bottom a:hover,.item[href]:hover,.services a:hover,.services button:hover{background:var(--bg2)}
+  .item[href]:hover,.order:hover{border-color:var(--lx-maroon-line)}
+}
+/* Wide screens: the app's narrow navigation rail (LxSize.railWidth = 104)
+   rather than web.css's 244px list — logo on top, the New Parcel button
+   under it, then icon-over-label destinations. The header starts after it. */
+@media (min-width:1024px){
+  :root{--rail:104px}
+  body{background:var(--bg)}
+  .top{left:var(--rail);background:rgba(247,246,243,.94);border-bottom:1px solid var(--line)}
+  .top .brand .mark{display:none}
+  .bottom{width:var(--rail);padding:calc(24px + var(--sat)) 12px 16px;gap:10px;align-items:center;
+    background:#fff;border:0;border-right:1px solid var(--line);box-shadow:none;border-radius:0;z-index:70}
+  .bottom::before{content:"";order:-2;flex:0 0 auto;width:64px;height:64px;margin:0 0 14px;border-radius:18px;
+    background:var(--lx-maroon) url(lx-mark.png) center/165% no-repeat;box-shadow:0 6px 16px rgba(104,25,20,.25)}
+  .bottom a{width:80px;height:auto;flex-direction:column;justify-content:center;gap:6px;padding:8px 0;
+    border-radius:16px;font-size:12.5px;font-weight:600;color:var(--muted);background:none}
+  .bottom a .ic{width:24px;height:24px}
+  .bottom a span{display:block}
+  .bottom a.on{background:none;color:var(--lx-maroon)}
+  .bottom a.on i{display:grid;place-items:center;width:64px;height:34px;border-radius:17px;background:var(--lx-maroon-soft)}
+  .bottom a:not(.fab) i{display:grid;place-items:center;width:64px;height:34px;border-radius:17px}
+  .bottom a.fab{order:-1;width:auto;height:auto;margin:0 0 22px;padding:0;background:none;box-shadow:none;color:var(--lx-maroon);gap:10px}
+  .bottom a.fab i{display:grid;place-items:center;width:60px;height:60px;margin:0;border-radius:50%;background:var(--lx-maroon);color:#fff;
+    box-shadow:0 0 0 3px var(--lx-gold),0 0 0 7px #fff,0 12px 24px rgba(104,25,20,.3)}
+  .bottom a.fab .ic{width:26px;height:26px}
+  .bottom a.fab span{font-size:12.5px;font-weight:700;white-space:nowrap}
+  .bottom a.fab:hover{background:none}
+  .bottom a.fab:hover i{background:var(--lx-maroon-pressed)}
+  @media (hover:hover){.bottom a:not(.fab):hover{background:none;color:var(--text)}.bottom a:not(.fab):not(.on):hover i{background:var(--bg2)}}
+  .sheet{border-radius:28px}
+}
+
+/* New shipment choice: the local button in brand maroon, as in the Flutter app. */
+.kind-btn.local{background:linear-gradient(225deg,#8a2a22 0%,var(--lx-maroon) 50%,var(--lx-maroon-deep) 100%)}

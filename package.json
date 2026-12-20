@@ -1,0 +1,45 @@
+{
+  "name": "avc-platform",
+  "private": true,
+  "version": "1.0.0",
+  "description": "AVC Dispatch \u2014 multi-carrier delivery aggregation and reseller platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "!apps/desktop"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build -w @avc/money -w @avc/shared-types && tsc -p apps/api/tsconfig.json && npm run build -w @avc/web && npm run build:app-web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "npm -w @avc/api run db:generate",
+    "db:migrate": "npm -w @avc/api run db:migrate",
+    "db:seed": "npm -w @avc/api run db:seed",
+    "api:dev": "npm -w @avc/api run dev",
+    "lint": "eslint .",
+    "start": "node apps/api/dist/main.js",
+    "build:api": "npm run build -w @avc/money -w @avc/shared-types && tsc -p apps/api/tsconfig.json",
+    "build:web": "npm run build -w @avc/web && npm run build:app-web",
+    "build:app-web": "node ops/build-app-web.mjs"
+  },
+  "devDependencies": {
+    "@swc/core": "^1.16.1",
+    "@types/node": "^22.10.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "unplugin-swc": "^1.5.11",
+    "vitest": "^2.1.8"
+  },
+  "overrides": {
+    "multer": "^2.3.0",
+    "lodash": "^4.18.1",
+    "js-yaml": "^4.3.2",
+    "qs": "^6.15.3",
+    "body-parser": "^1.20.6",
+    "express": "^4.22.2",
+    "file-type": "^21.3.4"
+  }
+}
